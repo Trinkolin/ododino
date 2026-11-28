@@ -36,5 +36,5 @@ export class Legend implements OnInit {
     ? (Object.keys(DIFF) as Diff[]).map((k) => ({ color: DIFF[k], label: this.i18n.t('diff_' + k) }))
     : (Object.keys(NETS) as Net[]).map((k) => ({ color: NETS[k].color, label: this.i18n.t('nets.' + k) }))));
 
-  ngOnInit(): void { this.open.set(!this.state.isMobile()); } // repliée sur téléphone
+  ngOnInit(): void { this.open.set(this.state.layout() === 'expanded'); } // repliée sur tablette et téléphone
 }

@@ -1,7 +1,6 @@
 @if (fiche(); as f) {
   @if (text(); as t) {
     <article class="width odo-stack" [attr.lang]="i18n.lang()">
-      <div><a mat-button [routerLink]="['/', i18n.lang()]" [fragment]="mapFragment()"><mat-icon svgIcon="arrow_back"></mat-icon> {{ back() }}</a></div>
       @if (f.draft) { <mat-card appearance="outlined"><mat-card-content><p>{{ L().draft }}</p></mat-card-content></mat-card> }
       <h1 class="mat-headline-large">{{ t.title }}</h1>
 
@@ -79,7 +78,6 @@
   }
 } @else {
   <article class="width odo-stack">
-    <div><a mat-button [routerLink]="['/', i18n.lang()]"><mat-icon svgIcon="arrow_back"></mat-icon> {{ back() }}</a></div>
     <h1 class="mat-headline-large">404</h1>
   </article>
 }

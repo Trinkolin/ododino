@@ -20,9 +20,6 @@ html {
       density: 0,
     )
   );
-  // panneau de la carte (mat-sidenav) : largeur réglée par l'API de personnalisation de Material
-  // 456 px : les 5 onglets du panneau (90 px minimum chacun pour Material) tiennent sans flèches
-  @include mat.sidenav-overrides((container-width: min(456px, 88vw)));
 }
 
 body {
@@ -50,3 +47,18 @@ body {
 // ---------- Mise en page commune : espacements seulement (l'apparence vient des composants Material) ----------
 .odo-stack { display: flex; flex-direction: column; gap: 16px; padding: 16px; }
 .odo-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+// ---------- Composants M3 qu'Angular Material n'a pas : jetons système et API de personnalisation seulement ----------
+// Barre de recherche M3 : champ « filled » sans trait, en pilule, sur surface-container-high
+.odo-search {
+  width: 100%;
+  @include mat.form-field-overrides((
+    filled-container-color: var(--mat-sys-surface-container-high),
+    filled-active-indicator-height: 0,
+    filled-focus-active-indicator-height: 0,
+  ));
+  .mdc-text-field { border-radius: var(--mat-sys-corner-full); }
+}
+// Contrôles Leaflet (échelle, attributions) : hors de la zone couverte par le panneau (variables posées par MapView)
+.leaflet-left { left: var(--odo-left, 0); }
+.leaflet-bottom { bottom: var(--odo-bottom, 0); }

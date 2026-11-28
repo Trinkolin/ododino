@@ -41,7 +41,8 @@ Hors ligne (Angular) : le service worker d'Angular garde l'app ; le pack hors li
 dans `data/offline-files.json`) est téléchargé par l'onglet « Hors ligne » dans le cache `ododino-offline` et lu par
 l'app elle-même (`src/app/offline/` : `packFetch`, relief, `<img odoPackImg>`, fond PMTiles lu en `FileSource`),
 car le service worker d'Angular ne sert pas les lectures partielles (Range). Carte : `web/src/app/map/` (Leaflet chargé seulement
-dans le navigateur, `MapStateService` = état partagé : onglet, tiroir, filtres, sélection). Pas de Google Fonts ni de police d'icônes :
+dans le navigateur, `MapStateService` = état partagé : destination, mise en page M3 compact/medium/expanded, panneau, filtres, sélection ;
+navigation M3 maison dans `map/nav.ts`, rail ou barre du bas). Pas de Google Fonts ni de police d'icônes :
 polices du site et SVG via `<odo-icon>`.
 
 Le serveur de dev n'a ni `data/featured.json` ni `data/cards.json` (générés par le build) : l'onglet

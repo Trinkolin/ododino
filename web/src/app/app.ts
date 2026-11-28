@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { isPlatformBrowser } from '@angular/common';
 import { PLATFORM_ID } from '@angular/core';
-import { filter, skip } from 'rxjs';
+import { filter, map, skip } from 'rxjs';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -22,6 +23,7 @@ import { MapStateService } from './map/map-state.service';
     :host { display: flex; flex-direction: column; height: 100dvh; }
     .page { flex: 1; min-height: 0; overflow: auto; }
     .spacer { flex: 1; }
+    .sub { color: var(--mat-sys-on-surface-variant); }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -31,6 +33,9 @@ export class App {
   private readonly router = inject(Router);
   private readonly snack = inject(MatSnackBar);
   protected readonly map = inject(MapStateService);
+  /** page carte (/<langue>) plutôt qu'une fiche ou « À propos » */
+  protected readonly onMap = toSignal(this.router.events.pipe(filter((e) => e instanceof NavigationEnd),
+    map(() => this.router.url.split(/[?#]/)[0].split('/').filter(Boolean).length <= 1)), { initialValue: true });
 
   constructor() {
     // Statistiques (GoatCounter, sans cookies) : la première page est comptée par count.js, les suivantes ici
@@ -48,12 +53,6 @@ export class App {
     this.router.navigate(['/', ...parts], { preserveFragment: true });
   }
 
-  /** Bouton menu (téléphone) : ouvre ou ferme le panneau ; depuis une fiche, revient d'abord à la carte. */
-  protected togglePanel(): void {
-    const onMap = this.router.url.split(/[?#]/)[0].split('/').filter(Boolean).length <= 1;
-    if (!onMap) { this.router.navigate(['/', this.i18n.lang()]); this.map.panelOpen.set(true); return; }
-    this.map.panelOpen.update((v) => !v);
-  }
 
   protected installApp(): void {
     if (this.install.canPrompt()) this.install.prompt();

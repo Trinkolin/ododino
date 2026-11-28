@@ -18,9 +18,9 @@ import { Chip, FilterChips } from './filter-chips';
   imports: [ScrollingModule, MatListModule, MatDividerModule, MatFormFieldModule, MatInputModule, FilterChips, MatIconModule],
   template: `
     <div class="tools odo-stack">
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
-        <mat-icon matPrefix svgIcon="search"></mat-icon>
-        <input matInput type="search" [placeholder]="i18n.t('searchPoi')" [value]="q()" (input)="q.set($any($event.target).value)" autocomplete="off" />
+      <mat-form-field appearance="fill" subscriptSizing="dynamic" class="odo-search">
+        <mat-icon matIconPrefix svgIcon="search"></mat-icon>
+        <input matInput type="search" [placeholder]="i18n.t('searchPoi')" [attr.aria-label]="i18n.t('searchPoi')" [value]="q()" (input)="q.set($any($event.target).value)" autocomplete="off" />
       </mat-form-field>
       <odo-filter-chips [chips]="chips()" [selected]="state.cats()" [label]="i18n.t('tabPois')"
         (toggle)="toggle($any($event))" (solo)="state.cats.set(single($any($event)))" (all)="all($event)" />
@@ -41,7 +41,6 @@ import { Chip, FilterChips } from './filter-chips';
   styles: `
     :host { display: flex; flex-direction: column; height: 100%; }
     .tools { padding: 16px 16px 8px; }
-    .search { width: 100%; }
     .vlist { flex: 1; }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -58,8 +57,12 @@ export class PoisTab {
   private readonly viewport = viewChild(CdkVirtualScrollViewport);
 
   constructor() {
-    // la liste a été mesurée onglet masqué (hauteur 0) : on la remesure quand l'onglet s'affiche
-    effect(() => { if (this.state.tab() === 'pois' || this.state.panelOpen()) { setTimeout(() => this.viewport()?.checkViewportSize()); setTimeout(() => this.viewport()?.checkViewportSize(), 400); } });
+    // la liste a été mesurée cachée ou à une autre hauteur (panneau glissant, mise en page) : on la remesure
+    effect(() => {
+      this.state.sheet(); this.state.paneOpen(); this.state.layout();
+      if (this.state.tab() !== 'pois' || this.state.selection()) return;
+      setTimeout(() => this.viewport()?.checkViewportSize()); setTimeout(() => this.viewport()?.checkViewportSize(), 400);
+    });
   }
 
   protected readonly chips = computed<Chip[]>(() => {

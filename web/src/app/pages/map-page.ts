@@ -1,19 +1,18 @@
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import {
-  ChangeDetectionStrategy, Component, PLATFORM_ID, afterNextRender, computed, effect, inject, signal, untracked, viewChild,
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, PLATFORM_ID, afterNextRender, computed, effect, inject, signal, untracked,
+  viewChild,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { MatTabsModule } from '@angular/material/tabs';
-import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatCardModule } from '@angular/material/card';
 import { MatDividerModule } from '@angular/material/divider';
-import { MatTooltipModule } from '@angular/material/tooltip';
 import { I18nService } from '../i18n/i18n.service';
 import { MatIconModule } from '@angular/material/icon';
 import { DataService } from '../map/data.service';
 import { Legend } from '../map/legend';
-import { MapStateService, Tab } from '../map/map-state.service';
+import { MapStateService, PEEK, Sheet, sheetHeight } from '../map/map-state.service';
+import { DESTINATIONS, Nav } from '../map/nav';
 import { MapView } from '../map/map-view';
 import { SelectionCard } from '../map/selection-card';
 import { DiscoverTab } from '../map/panel/discover-tab';
@@ -23,15 +22,13 @@ import { RouteTab } from '../map/panel/route-tab';
 import { OfflineTab } from '../offline/offline-tab';
 import { RouteService } from '../map/route.service';
 
-const TABS: Tab[] = ['discover', 'pois', 'trails', 'route', 'offline'];
-
 /**
- * Page principale : panneau à onglets + carte. Sur téléphone, la carte occupe tout l'écran et le panneau
- * devient un tiroir (aperçu, moitié, plein écran) qu'on tape ou fait glisser par sa poignée.
+ * Page principale, en Material 3 : navigation (rail ou barre du bas), panneau liste / détail et carte.
+ * Sur téléphone, le panneau glisse depuis le bas (aperçu, moitié, plein écran) par sa poignée.
  */
 @Component({
   selector: 'odo-map-page',
-  imports: [MatSidenavModule, MatTabsModule, MatButtonModule, MatCardModule, MatDividerModule, MatTooltipModule, RouterLink, MatIconModule, MapView, Legend, SelectionCard, DiscoverTab, PoisTab, TrailsTab, RouteTab, OfflineTab],
+  imports: [MatButtonModule, MatCardModule, MatDividerModule, RouterLink, MatIconModule, Nav, MapView, Legend, SelectionCard, DiscoverTab, PoisTab, TrailsTab, RouteTab, OfflineTab],
   templateUrl: './map-page.html',
   styleUrl: './map-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,12 +41,16 @@ export class MapPage {
   private readonly activated = inject(ActivatedRoute);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly mapView = viewChild(MapView);
-  protected readonly tabIndex = computed(() => TABS.indexOf(this.state.tab()));
-  protected readonly tabs: { key: Tab; icon: string; label: string }[] = [
-    { key: 'discover', icon: 'explore', label: 'tabDiscover' }, { key: 'pois', icon: 'location_on', label: 'tabPois' },
-    { key: 'trails', icon: 'hiking', label: 'tabTrails' }, { key: 'route', icon: 'route', label: 'tabRoute' },
-    { key: 'offline', icon: 'download', label: 'offline' },
-  ];
+  private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
+  protected readonly dests = DESTINATIONS;
+  /** titre du panneau : la destination courante */
+  protected readonly title = computed(() => this.i18n.t(DESTINATIONS.find((d) => d.key === this.state.tab())!.label));
+
+  // ---------- Panneau glissant (téléphone) ----------
+  /** hauteur pendant qu'on fait glisser la poignée (null : au repos, sur une des trois positions) */
+  protected readonly drag = signal<number | null>(null);
+  protected readonly sheetPx = computed(() => this.drag() ?? sheetHeight(this.state.sheet(), this.state.stageH()));
+  private start: { y: number; h: number } | null = null;
   /** Avertissement de sécurité fermé (localStorage « ododino.safetyOk ») : lu après l'affichage, pour que la
    *  page pré-rendue et celle du navigateur partent du même état */
   protected readonly safetyOk = signal(true);
@@ -86,11 +87,39 @@ export class MapPage {
       const h = r ? `#route=${r}` : s ? `#${s.kind}=${s.item.id}` : '';
       if (location.hash !== h) history.replaceState(history.state, '', location.pathname + location.search + h);
     });
-    // la carte change de taille quand le panneau passe à côté / par-dessus : Leaflet doit le savoir
-    effect(() => { this.state.handset(); setTimeout(() => this.mapView()?.invalidate(), 300); });
+    // la carte change de taille quand la mise en page change (rail, panneau à côté ou par-dessus) : Leaflet doit le savoir
+    effect(() => { this.state.layout(); setTimeout(() => this.mapView()?.invalidate(), 300); });
+    // hauteur de la zone carte : positions du panneau glissant
+    afterNextRender(() => {
+      const ro = new ResizeObserver(([e]) => this.state.stageH.set(Math.round(e.contentRect.height)));
+      ro.observe(this.stage().nativeElement);
+      this.destroyRef.onDestroy(() => ro.disconnect());
+    });
   }
+  private readonly destroyRef = inject(DestroyRef);
 
-  protected setTab(i: number): void {
-    this.state.tab.set(TABS[i]);
+  protected dragStart(e: PointerEvent): void {
+    this.start = { y: e.clientY, h: this.sheetPx() };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  }
+  protected dragMove(e: PointerEvent): void {
+    if (!this.start) return;
+    const dy = this.start.y - e.clientY;
+    if (this.drag() === null && Math.abs(dy) < 6) return; // simple toucher
+    this.drag.set(Math.max(PEEK, Math.min(this.state.stageH(), this.start.h + dy)));
+  }
+  /** Relâché : la position la plus proche ; un simple toucher passe à la suivante. */
+  protected dragEnd(_: PointerEvent): void {
+    if (!this.start) return;
+    const h = this.drag();
+    this.start = null;
+    this.drag.set(null);
+    if (h === null) { this.cycle(); return; }
+    const H = this.state.stageH();
+    const near = (['peek', 'half', 'full'] as Sheet[]).reduce((a, b) => (Math.abs(sheetHeight(b, H) - h) < Math.abs(sheetHeight(a, H) - h) ? b : a));
+    this.state.sheet.set(near);
+  }
+  protected cycle(): void {
+    this.state.sheet.update((s) => (s === 'peek' ? 'half' : s === 'half' ? 'full' : 'peek'));
   }
 }

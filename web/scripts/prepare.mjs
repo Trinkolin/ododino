@@ -40,6 +40,9 @@ const ICONS = [
   'favorite', 'favorite_border', 'close', 'my_location', 'fit_screen', 'search', 'menu_book',
   'add_location_alt', 'layers', 'info', 'arrow_back', 'tune', 'map', 'menu', 'warning', 'open_in_new', 'star', 'flag',
   'call', 'undo', 'delete', 'upload', 'check_circle', 'remove', 'directions', 'language', 'schedule', 'near_me', 'circle', 'trip',
+  'add', 'check',
+  // navigation M3 : icône pleine pour la destination active
+  'explore-fill', 'location_on-fill', 'hiking-fill', 'route-fill', 'download-fill',
 ];
 const src = path.join(web, 'node_modules', '@material-symbols', 'svg-400', 'outlined');
 const svgs = Object.fromEntries(ICONS.map((name) => {

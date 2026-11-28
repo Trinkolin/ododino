@@ -1,20 +1,24 @@
 import {
-  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, effect, inject, signal, untracked, viewChild,
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, signal, untracked, viewChild,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatDividerModule } from '@angular/material/divider';
 import type * as Leaflet from 'leaflet';
 import { I18nService } from '../i18n/i18n.service';
 import { MatIconModule } from '@angular/material/icon';
 import { CATS, MINOR, SAC } from './config';
 import { DataService } from './data.service';
-import { MapStateService } from './map-state.service';
+import { MapStateService, PEEK } from './map-state.service';
 import { RouteService } from './route.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { OfflineService } from '../offline/offline.service';
 import { packBasemap, packTileLayer } from '../offline/pack';
 
 type LeafletNS = typeof Leaflet;
+type Base = 'topo' | 'osm' | 'sat' | 'offline';
+type Overlay = 'trails' | 'pois' | 'relief' | 'wmt';
 
 /**
  * Carte Leaflet : fonds, relief, sentiers, chemins, lieux, position GPS. Créée seulement dans le navigateur
@@ -22,23 +26,56 @@ type LeafletNS = typeof Leaflet;
  */
 @Component({
   selector: 'odo-map-view',
-  imports: [MatButtonModule, MatTooltipModule, MatIconModule],
+  imports: [MatButtonModule, MatTooltipModule, MatIconModule, MatMenuModule, MatDividerModule],
   template: `
     <div #host class="leaflet-host" [attr.aria-label]="i18n.t('map')"></div>
+    <!-- Boutons flottants M3 (petits FAB) : calques, position, cadrage ; zoom à part (inutile au doigt) -->
     <div class="tools">
-      <button mat-mini-fab class="tool" [class.on]="gpsOn()" (click)="toggleGps()"
-        [matTooltip]="i18n.t('locate')" matTooltipPosition="right" [attr.aria-label]="i18n.t('locate')" [attr.aria-pressed]="gpsOn()">
+      <button mat-mini-fab [matMenuTriggerFor]="layersMenu" [matTooltip]="i18n.t('mapLayers')" matTooltipPosition="left"
+        [attr.aria-label]="i18n.t('mapLayers')"><mat-icon svgIcon="layers"></mat-icon></button>
+      <button mat-mini-fab [class.on]="gpsOn()" (click)="toggleGps()"
+        [matTooltip]="i18n.t('locate')" matTooltipPosition="left" [attr.aria-label]="i18n.t('locate')" [attr.aria-pressed]="gpsOn()">
         <mat-icon svgIcon="my_location"></mat-icon></button>
-      <button mat-mini-fab class="tool" (click)="state.map?.fitHome()"
-        [matTooltip]="i18n.t('recenter')" matTooltipPosition="right" [attr.aria-label]="i18n.t('recenter')">
+      <button mat-mini-fab (click)="state.map?.fitHome()"
+        [matTooltip]="i18n.t('recenter')" matTooltipPosition="left" [attr.aria-label]="i18n.t('recenter')">
         <mat-icon svgIcon="fit_screen"></mat-icon></button>
     </div>
+    @if (!state.handset()) {
+      <div class="zoom">
+        <button mat-mini-fab (click)="zoom(1)" [matTooltip]="i18n.t('zoomIn')" matTooltipPosition="left" [attr.aria-label]="i18n.t('zoomIn')">
+          <mat-icon svgIcon="add"></mat-icon></button>
+        <button mat-mini-fab (click)="zoom(-1)" [matTooltip]="i18n.t('zoomOut')" matTooltipPosition="left" [attr.aria-label]="i18n.t('zoomOut')">
+          <mat-icon svgIcon="remove"></mat-icon></button>
+      </div>
+    }
+    <mat-menu #layersMenu="matMenu" xPosition="before">
+      <div class="menu-h mat-title-small" role="presentation">{{ i18n.t('baseMap') }}</div>
+      @for (b of baseItems(); track b.key) {
+        <button mat-menu-item role="menuitemradio" [attr.aria-checked]="base() === b.key" (click)="setBase(b.key)">
+          @if (base() === b.key) { <mat-icon svgIcon="check"></mat-icon> } @else { <mat-icon></mat-icon> }
+          <span>{{ i18n.t(b.label) }}</span>
+        </button>
+      }
+      <mat-divider></mat-divider>
+      <div class="menu-h mat-title-small" role="presentation">{{ i18n.t('overlays') }}</div>
+      @for (o of overlayItems; track o.key) {
+        <button mat-menu-item role="menuitemcheckbox" [attr.aria-checked]="overlays().has(o.key)" (click)="$event.stopPropagation(); toggleOverlay(o.key)">
+          @if (overlays().has(o.key)) { <mat-icon svgIcon="check"></mat-icon> } @else { <mat-icon></mat-icon> }
+          <span>{{ i18n.t(o.label) }}</span>
+        </button>
+      }
+    </mat-menu>
   `,
   styles: `
     :host { position: relative; display: block; height: 100%; }
     .leaflet-host { position: absolute; inset: 0; }
-    .tools { position: absolute; z-index: 800; top: 84px; left: 10px; display: flex; flex-direction: column; }
+    .tools, .zoom { position: absolute; z-index: 800; right: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .tools { top: 16px; }
+    .zoom { bottom: 40px; }
+    .menu-h { padding: 8px 16px; color: var(--mat-sys-on-surface-variant); }
   `,
+  // contrôles Leaflet (échelle, attributions) décalés hors du panneau qui couvre la carte
+  host: { '[style.--odo-left]': 'state.inset().left + "px"', '[style.--odo-bottom]': '(state.handset() ? PEEK : 0) + "px"' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MapView {
@@ -50,11 +87,23 @@ export class MapView {
   private readonly snack = inject(MatSnackBar);
   private readonly host = viewChild.required<ElementRef<HTMLDivElement>>('host');
   protected readonly gpsOn = signal(false);
+  protected readonly PEEK = PEEK;
 
   private L!: LeafletNS;
   private map!: Leaflet.Map;
   private readonly ready = signal(false);
-  private layerCtl: Leaflet.Control.Layers | null = null;
+  /** fond affiché et calques cochés (menu « Calques de la carte ») */
+  protected readonly base = signal<Base>('topo');
+  protected readonly overlays = signal<ReadonlySet<Overlay>>(new Set<Overlay>(['trails', 'pois']));
+  private readonly hasOffline = signal(false);
+  protected readonly baseItems = computed(() => [
+    { key: 'topo', label: 'baseTopo' }, { key: 'osm', label: 'baseOsm' }, { key: 'sat', label: 'baseSat' },
+    ...(this.hasOffline() ? [{ key: 'offline', label: 'baseOffline' }] : []),
+  ] as { key: Base; label: string }[]);
+  protected readonly overlayItems: { key: Overlay; label: string }[] = [
+    { key: 'trails', label: 'layerTrails' }, { key: 'pois', label: 'layerPois' },
+    { key: 'relief', label: 'layerRelief' }, { key: 'wmt', label: 'layerWmt' },
+  ];
   private readonly groups: Record<'boundary' | 'paths' | 'trails' | 'pois', Leaflet.LayerGroup> = {} as never;
   private home: Leaflet.LatLngBounds | null = null;
   private profilePoint: Leaflet.CircleMarker | null = null;
@@ -84,7 +133,6 @@ export class MapView {
     effect(() => { this.state.colorBy(); this.state.selection(); if (this.ready()) untracked(() => this.styleTrails()); });
     effect(() => { this.state.selection(); if (this.ready()) untracked(() => { this.markSelected(); this.state.map?.showPoint(null); }); });
     effect(() => { this.state.showPaths(); if (this.ready()) untracked(() => this.syncPaths()); });
-    effect(() => { this.i18n.lang(); if (this.ready()) untracked(() => this.buildLayerControl()); });
     // traceur : tracé, épingles ; curseur en croix quand l'onglet « Itinéraire » est ouvert
     effect(() => { this.route.coords(); this.route.pins(); this.route.gaps(); this.i18n.lang(); if (this.ready()) untracked(() => this.drawRoute()); });
     effect(() => { const on = this.state.tab() === 'route'; if (this.ready()) this.map.getContainer().classList.toggle('routing', on); });
@@ -96,7 +144,7 @@ export class MapView {
   // ---------- Création ----------
   private create(): void {
     const L = this.L;
-    const map = (this.map = L.map(this.host().nativeElement, { zoomControl: true }).setView([46.165, 13.52], 12));
+    const map = (this.map = L.map(this.host().nativeElement, { zoomControl: false }).setView([46.165, 13.52], 12));
     this.bases.topo.addTo(map);
     L.control.scale({ imperial: false }).addTo(map);
     map.createPane('boundary').style.zIndex = '400';
@@ -114,9 +162,12 @@ export class MapView {
     // clic sur la carte : une étape quand l'onglet « Itinéraire » est ouvert, sinon on désélectionne
     map.on('click', (e) => { if (this.state.tab() === 'route') this.route.add(e.latlng.lat, e.latlng.lng); else this.state.clear(); });
     this.routeLayer = L.layerGroup().addTo(map);
-    this.buildLayerControl();
     this.state.map = {
-      flyTo: (lat, lon, zoom = 15) => map.flyTo([lat, lon], Math.max(map.getZoom(), zoom), { duration: 0.6 }),
+      // le point vient au centre de la partie visible (le panneau peut couvrir la gauche ou le bas de la carte)
+      flyTo: (lat, lon, zoom = 15) => {
+        const z = Math.max(map.getZoom(), zoom), { left, bottom } = this.state.inset();
+        map.flyTo(map.unproject(map.project([lat, lon], z).add([-left / 2, bottom / 2]), z), z, { duration: 0.6 });
+      },
       fitTrail: (t) => { const l = this.trailLines.get(t.id); if (l) map.fitBounds(l.line.getBounds(), this.padding(40)); },
       fitHome: () => { if (this.home) map.fitBounds(this.home, this.padding(10)); },
       showPoint: (pt, color = '#0b7285') => {
@@ -132,7 +183,8 @@ export class MapView {
 
   /** Marges du cadrage autour du sentier ou des étapes */
   private padding(p: number): Leaflet.FitBoundsOptions {
-    return { paddingTopLeft: [p, p], paddingBottomRight: [p, p] };
+    const { left, bottom } = this.state.inset();
+    return { paddingTopLeft: [p + left, p], paddingBottomRight: [p, p + bottom] };
   }
 
   private get bases(): Record<'topo' | 'osm' | 'sat', Leaflet.TileLayer> {
@@ -149,50 +201,58 @@ export class MapView {
   private _bases?: Record<'topo' | 'osm' | 'sat', Leaflet.TileLayer>;
   private _overlays?: { relief: Leaflet.TileLayer; wmt: Leaflet.TileLayer };
 
-  private buildLayerControl(): void {
-    const L = this.L, t = (k: string) => this.i18n.t(k);
-    this._overlays ??= {
+  private get overlayTiles(): { relief: Leaflet.TileLayer; wmt: Leaflet.TileLayer } {
+    const L = this.L;
+    return this._overlays ??= {
       // Relief ombré maison (Copernicus GLO-30), tuiles natives jusqu'au zoom 14 puis agrandies
       relief: packTileLayer(L, 'tiles/hillshade/{z}/{x}/{y}.png', { minZoom: 10, maxNativeZoom: 14, maxZoom: 19,
         bounds: [[46.03, 13.35], [46.30, 13.73]], attribution: 'Relief © Copernicus DEM GLO-30 (ESA/EU)' }),
       wmt: L.tileLayer('https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png', { maxZoom: 18, opacity: 0.7, attribution: '© waymarkedtrails.org' }),
     };
-    this.layerCtl?.remove();
-    this.layerCtl = L.control.layers(
-      { [t('baseTopo')]: this.bases.topo, [t('baseOsm')]: this.bases.osm, [t('baseSat')]: this.bases.sat,
-        ...(this.offlineBase ? { [t('baseOffline')]: this.offlineBase } : {}) },
-      { [t('layerTrails')]: this.groups.trails, [t('layerPois')]: this.groups.pois, [t('layerRelief')]: this._overlays.relief, [t('layerWmt')]: this._overlays.wmt },
-      { collapsed: true }).addTo(this.map);
   }
+
+  /** Menu « Calques » : un seul fond à la fois */
+  protected setBase(k: Base): void {
+    const layer = k === 'offline' ? this.offlineBase : this.bases[k];
+    if (!layer || !this.map) return;
+    for (const l of [...Object.values(this.bases), this.offlineBase]) if (l && this.map.hasLayer(l)) this.map.removeLayer(l);
+    layer.addTo(this.map);
+    this.base.set(k);
+  }
+  /** Menu « Calques » : sentiers, lieux, relief, balisage (waymarkedtrails) */
+  protected toggleOverlay(k: Overlay): void {
+    if (!this.map) return;
+    const layer = k === 'trails' || k === 'pois' ? this.groups[k] : this.overlayTiles[k];
+    const s = new Set(this.overlays());
+    if (s.has(k)) { s.delete(k); this.map.removeLayer(layer); } else { s.add(k); layer.addTo(this.map); }
+    this.overlays.set(s);
+  }
+  protected zoom(d: 1 | -1): void { if (d > 0) this.map?.zoomIn(); else this.map?.zoomOut(); }
 
   // ---------- Fond hors ligne ----------
   private offlineBase: Leaflet.Layer | null = null;
   /** fond choisi avant la coupure de réseau, rétabli au retour */
-  private baseBefore: Leaflet.Layer | null = null;
+  private baseBefore: Base | null = null;
 
   private async syncOfflineBase(present: boolean): Promise<void> {
     if (present && !this.offlineBase) {
       this.offlineBase = await packBasemap(this.L).catch(() => null);
     } else if (!present && this.offlineBase) {
-      if (this.map.hasLayer(this.offlineBase)) { this.map.removeLayer(this.offlineBase); this.bases.topo.addTo(this.map); }
+      if (this.base() === 'offline') this.setBase('topo');
       this.offlineBase = null; this.baseBefore = null;
     }
-    this.buildLayerControl();
+    this.hasOffline.set(!!this.offlineBase);
     if (!this.offline.online()) this.switchBase(false);
   }
 
   private switchBase(online: boolean): void {
-    const ob = this.offlineBase;
-    if (!ob) return;
-    const bases = Object.values(this.bases);
-    if (!online && !this.map.hasLayer(ob)) {
-      this.baseBefore = bases.find((l) => this.map.hasLayer(l)) ?? this.bases.topo;
-      bases.forEach((l) => this.map.removeLayer(l));
-      ob.addTo(this.map);
+    if (!this.offlineBase) return;
+    if (!online && this.base() !== 'offline') {
+      this.baseBefore = this.base();
+      this.setBase('offline');
       this.snack.open(this.i18n.t('offlineNow'), undefined, { duration: 4000 });
-    } else if (online && this.baseBefore && this.map.hasLayer(ob)) {
-      this.map.removeLayer(ob);
-      this.baseBefore.addTo(this.map); this.baseBefore = null;
+    } else if (online && this.baseBefore && this.base() === 'offline') {
+      this.setBase(this.baseBefore); this.baseBefore = null;
     }
   }
 

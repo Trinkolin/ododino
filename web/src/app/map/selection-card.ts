@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
+import { MatDividerModule } from '@angular/material/divider';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatListModule } from '@angular/material/list';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -14,15 +14,29 @@ import { FavoritesService } from './favorites.service';
 import { MapStateService, Selection } from './map-state.service';
 import { RouteService } from './route.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { TrailDetail } from './trail-detail';
 
 /**
- * Carte de sélection posée sur la carte (remplace la bulle Leaflet) : le lieu ou le sentier choisi,
- * ses informations utiles, « Lire la fiche », « Favori », et les liens externes.
+ * Détail du lieu ou du sentier choisi, dans le panneau (disposition liste / détail de Material 3) :
+ * retour à la liste, informations utiles, « Lire la fiche », favori, liens externes ; profil et GPX des sentiers.
  */
 @Component({
   selector: 'odo-selection-card',
-  imports: [RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatChipsModule, MatListModule, MatTooltipModule],
+  imports: [RouterLink, MatDividerModule, MatButtonModule, MatIconModule, MatChipsModule, MatListModule, MatTooltipModule, TrailDetail],
   templateUrl: './selection-card.html',
+  styles: `
+    :host { display: block; }
+    .head { display: flex; align-items: flex-start; gap: 4px; padding: 8px 8px 0; }
+    .titles { flex: 1; min-width: 0; padding-top: 6px; }
+    .titles h2 { margin: 0; overflow-wrap: break-word; }
+    .sub, .note { display: flex; align-items: center; gap: 4px; margin: 4px 0 0; }
+    .sub { color: var(--mat-sys-on-surface-variant); }
+    .note { align-items: flex-start; }
+    .actions { padding: 12px 16px 4px; }
+    .body:empty { display: none; }
+    .body h3 { margin: 0 0 -8px; }
+    .links { padding: 8px; }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SelectionCard {
@@ -100,7 +114,6 @@ export class SelectionCard {
     return [`${this.i18n.num(st ? st.km : x.km, 1)} km`, st && `+${st.gain} m / −${st.loss} m`, st && hm(st.minutes),
       this.state.diffText(x.p)].filter(Boolean).join(' · ');
   }
-  protected details(): void { this.state.tab.set('trails'); this.state.showPanel(true); }
 
   /** « + Itinéraire » : le lieu devient une étape du traceur (recalée sur le chemin le plus proche). */
   protected async addToRoute(x: Poi): Promise<void> {

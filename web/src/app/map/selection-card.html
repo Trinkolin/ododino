@@ -1,58 +1,61 @@
 @if (sel(); as s) {
-  <mat-card appearance="raised">
-    <mat-card-header>
-      <mat-icon mat-card-avatar [svgIcon]="s.kind === 'poi' ? 'location_on' : 'hiking'" [style.color]="head(s).color"></mat-icon>
-      <mat-card-title>{{ head(s).title }}</mat-card-title>
-      <mat-card-subtitle>{{ head(s).sub }}</mat-card-subtitle>
-    </mat-card-header>
+  @let h = head(s);
+  <!-- Détail dans le panneau (disposition liste / détail M3) : retour à la liste, titre, favori -->
+  <header class="head">
+    <button mat-icon-button (click)="state.clear()" [attr.aria-label]="i18n.t('backToList')" [matTooltip]="i18n.t('backToList')">
+      <mat-icon svgIcon="arrow_back"></mat-icon></button>
+    <div class="titles">
+      <h2 class="mat-title-large">{{ h.title }}</h2>
+      <p class="mat-body-medium sub"><mat-icon [svgIcon]="s.kind === 'poi' ? 'location_on' : 'hiking'" [style.color]="h.color"></mat-icon><span>{{ h.sub }}</span></p>
+    </div>
+    <button mat-icon-button (click)="favs.toggle(s.item.id)" [attr.aria-pressed]="favs.has(s.item.id)"
+      [attr.aria-label]="i18n.t(favs.has(s.item.id) ? 'favRemove' : 'favAdd')" [matTooltip]="i18n.t(favs.has(s.item.id) ? 'favRemove' : 'favAdd')">
+      <mat-icon [svgIcon]="favs.has(s.item.id) ? 'favorite' : 'favorite_border'"></mat-icon></button>
+  </header>
 
+  <div class="odo-row actions">
+    @if (featured(); as f) {
+      <a mat-flat-button [routerLink]="['/', i18n.lang(), f.slug]"><mat-icon svgIcon="menu_book"></mat-icon> {{ i18n.t('readMore') }}</a>
+    }
     @if (s.kind === 'poi') {
-      <mat-card-content>
-        <mat-list>
-          @for (r of poiRows(s.item); track r.k) {
-            <mat-list-item><span matListItemTitle>{{ r.v }}</span><span matListItemLine>{{ i18n.t(r.k) }}</span></mat-list-item>
-          }
-          @if (phone(s.item)) {
-            <a mat-list-item [href]="'tel:' + phone(s.item)"><mat-icon matListItemIcon svgIcon="call"></mat-icon>
-              <span matListItemTitle>{{ phone(s.item) }}</span><span matListItemLine>{{ i18n.t('phone') }}</span></a>
-          }
-        </mat-list>
-        @if (near(s.item).length) {
-          <mat-chip-set [attr.aria-label]="i18n.t('trails')">
-            @for (n of near(s.item); track n.id) {
-              <mat-chip (click)="state.selectTrail(n)"><mat-icon matChipAvatar svgIcon="hiking" [style.color]="state.trailColor(n)"></mat-icon>{{ n.p['ref'] || state.trailTitle(n.p) }}</mat-chip>
-            }
-          </mat-chip-set>
+      <button mat-stroked-button (click)="addToRoute(s.item)"><mat-icon svgIcon="add_location_alt"></mat-icon> {{ i18n.t('addToRoute') }}</button>
+      <a mat-stroked-button [href]="'https://www.openstreetmap.org/directions?to=' + s.item.lat + ',' + s.item.lon" target="_blank" rel="noopener"><mat-icon svgIcon="directions"></mat-icon> {{ i18n.t('goThere') }}</a>
+    }
+  </div>
+
+  @if (s.kind === 'poi') {
+    @if (poiRows(s.item).length || phone(s.item)) {
+      <mat-list>
+        @for (r of poiRows(s.item); track r.k) {
+          <mat-list-item><span matListItemTitle>{{ r.v }}</span><span matListItemLine>{{ i18n.t(r.k) }}</span></mat-list-item>
         }
-        @if (s.item.p['description']) { <p>{{ s.item.p['description'] }}</p> }
-        @if (isWater(s.item)) { <p><mat-icon svgIcon="warning" inline></mat-icon> {{ i18n.t('waterNote') }}</p> }
-      </mat-card-content>
+        @if (phone(s.item)) {
+          <a mat-list-item [href]="'tel:' + phone(s.item)"><mat-icon matListItemIcon svgIcon="call"></mat-icon>
+            <span matListItemTitle>{{ phone(s.item) }}</span><span matListItemLine>{{ i18n.t('phone') }}</span></a>
+        }
+      </mat-list>
     }
-
-    <mat-card-actions>
-      @if (featured(); as f) {
-        <a mat-flat-button [routerLink]="['/', i18n.lang(), f.slug]"><mat-icon svgIcon="menu_book"></mat-icon> {{ i18n.t('readMore') }}</a>
+    <div class="odo-stack body">
+      @if (near(s.item).length) {
+        <h3 class="mat-title-small">{{ i18n.t('tabTrails') }}</h3>
+        <mat-chip-set [attr.aria-label]="i18n.t('tabTrails')">
+          @for (n of near(s.item); track n.id) {
+            <mat-chip (click)="state.selectTrail(n)"><mat-icon matChipAvatar svgIcon="hiking" [style.color]="state.trailColor(n)"></mat-icon>{{ n.p['ref'] || state.trailTitle(n.p) }}</mat-chip>
+          }
+        </mat-chip-set>
       }
-      @if (s.kind === 'trail') {
-        <button mat-button (click)="details()"><mat-icon svgIcon="info"></mat-icon> {{ i18n.t('details') }}</button>
-      } @else {
-        <button mat-button (click)="addToRoute(s.item)"><mat-icon svgIcon="add_location_alt"></mat-icon> {{ i18n.t('addToRoute') }}</button>
-      }
-      <button mat-icon-button (click)="favs.toggle(s.item.id)" [attr.aria-pressed]="favs.has(s.item.id)"
-        [attr.aria-label]="i18n.t(favs.has(s.item.id) ? 'favRemove' : 'favAdd')" [matTooltip]="i18n.t(favs.has(s.item.id) ? 'favRemove' : 'favAdd')">
-        <mat-icon [svgIcon]="favs.has(s.item.id) ? 'favorite' : 'favorite_border'"></mat-icon></button>
-      <button mat-icon-button (click)="state.clear()" [attr.aria-label]="i18n.t('close')" [matTooltip]="i18n.t('close')"><mat-icon svgIcon="close"></mat-icon></button>
-    </mat-card-actions>
-
-    @if (s.kind === 'poi') {
-      <mat-card-actions>
-        <a mat-button [href]="'https://www.openstreetmap.org/directions?to=' + s.item.lat + ',' + s.item.lon" target="_blank" rel="noopener"><mat-icon svgIcon="directions"></mat-icon> {{ i18n.t('goThere') }}</a>
-        @if (web(s.item)) { <a mat-button [href]="web(s.item)" target="_blank" rel="noopener noreferrer"><mat-icon svgIcon="language"></mat-icon> {{ i18n.t('website') }}</a> }
-        @if (wiki(s.item)) { <a mat-button [href]="wiki(s.item)" target="_blank" rel="noopener"><mat-icon svgIcon="open_in_new"></mat-icon> Wikipedia</a> }
-        @if (s.item.cat === 'bus') { <a mat-button [href]="timetableUrl" target="_blank" rel="noopener"><mat-icon svgIcon="schedule"></mat-icon> {{ i18n.t('timetable') }}</a> }
-        <a mat-button [href]="'https://www.openstreetmap.org/' + s.item.id" target="_blank" rel="noopener"><mat-icon svgIcon="open_in_new"></mat-icon> OSM</a>
-        <a mat-button [href]="note(s.item.lat, s.item.lon)" target="_blank" rel="noopener"><mat-icon svgIcon="flag"></mat-icon> {{ i18n.t('report') }}</a>
-      </mat-card-actions>
-    }
-  </mat-card>
+      @if (s.item.p['description']) { <p class="mat-body-large">{{ s.item.p['description'] }}</p> }
+      @if (isWater(s.item)) { <p class="mat-body-medium note"><mat-icon svgIcon="warning"></mat-icon><span>{{ i18n.t('waterNote') }}</span></p> }
+    </div>
+    <mat-divider></mat-divider>
+    <div class="odo-row links">
+      @if (web(s.item)) { <a mat-button [href]="web(s.item)" target="_blank" rel="noopener noreferrer"><mat-icon svgIcon="language"></mat-icon> {{ i18n.t('website') }}</a> }
+      @if (wiki(s.item)) { <a mat-button [href]="wiki(s.item)" target="_blank" rel="noopener"><mat-icon svgIcon="open_in_new"></mat-icon> Wikipedia</a> }
+      @if (s.item.cat === 'bus') { <a mat-button [href]="timetableUrl" target="_blank" rel="noopener"><mat-icon svgIcon="schedule"></mat-icon> {{ i18n.t('timetable') }}</a> }
+      <a mat-button [href]="'https://www.openstreetmap.org/' + s.item.id" target="_blank" rel="noopener"><mat-icon svgIcon="open_in_new"></mat-icon> OSM</a>
+      <a mat-button [href]="note(s.item.lat, s.item.lon)" target="_blank" rel="noopener"><mat-icon svgIcon="flag"></mat-icon> {{ i18n.t('report') }}</a>
+    </div>
+  } @else {
+    <odo-trail-detail [trail]="s.item" />
+  }
 }

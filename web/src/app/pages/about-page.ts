@@ -1,7 +1,4 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { FICHES } from '../cards/fiche';
 import { I18nService, LANGS } from '../i18n/i18n.service';
 import { I18N } from '../i18n/messages.generated';
@@ -12,9 +9,8 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 /** « À propos et confidentialité » /<langue>/about/ : texte de i18n.js (aboutHtml), pré-rendu. */
 @Component({
   selector: 'odo-about-page',
-  imports: [RouterLink, MatButtonModule, MatIconModule],
+  imports: [],
   template: `<article class="width odo-stack">
-    <div><a mat-button [routerLink]="['/', i18n.lang()]"><mat-icon svgIcon="arrow_back"></mat-icon> {{ back() }}</a></div>
     <h1 class="mat-headline-large">{{ i18n.t('about') }}</h1>
     <!-- texte du site (i18n.js), pas de données externes ; titres et paragraphes mis en forme par mat-typography -->
     <div [innerHTML]="html()"></div>
@@ -25,7 +21,6 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 export class AboutPage {
   protected readonly i18n = inject(I18nService);
   private readonly seo = inject(SeoService);
-  protected readonly back = computed(() => this.i18n.t('back').replace(/^←\s*/, ''));
 
   protected readonly html = computed(() => {
     const mail = `<a href="mailto:${esc(I18N.contact)}">${esc(I18N.contact)}</a>`;

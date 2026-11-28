@@ -1,13 +1,13 @@
 <mat-toolbar>
-  @if (map.handset()) {
-    <button mat-icon-button (click)="togglePanel()" [attr.aria-label]="i18n.t('togglePanel')" [attr.aria-expanded]="map.panelOpen()">
-      <mat-icon svgIcon="menu"></mat-icon>
-    </button>
+  <!-- Barre du haut M3 : sur une fiche ou « À propos », retour à la carte -->
+  @if (!onMap()) {
+    <a mat-icon-button [routerLink]="['/', i18n.lang()]" [attr.aria-label]="i18n.t('map')" [matTooltip]="i18n.t('map')">
+      <mat-icon svgIcon="arrow_back"></mat-icon></a>
   }
   <a mat-button [routerLink]="['/', i18n.lang()]">
     <img src="icons/logo.svg" alt="" width="28" height="28" matButtonIcon /> Ododino
   </a>
-  @if (!map.handset()) { <span class="mat-body-small">{{ i18n.t('subtitle') }}</span> }
+  @if (!map.handset()) { <span class="mat-body-small sub">{{ i18n.t('subtitle') }}</span> }
   <span class="spacer"></span>
 
   @if (!install.installed() && (install.canPrompt() || install.isIos())) {
