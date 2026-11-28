@@ -2,7 +2,7 @@
 <gpx version="1.1" creator="Ododino" xmlns="http://www.topografix.com/GPX/1/1">
 <metadata>
 <name>VA-B6 · Via Alpina Yellow B6</name>
-<link href="https://ododino.it"><text>Ododino</text></link>
+<link href="https://trinkolin.github.io/ododino"><text>Ododino</text></link>
 <desc>Tracciato indicativo / Indicative route. Dati © contributori OpenStreetMap (ODbL), https://www.openstreetmap.org/relation/14907659 ; altitudini Copernicus DEM GLO-30. Emergenza / Emergency: 112</desc>
 </metadata>
 <wpt lat="46.09837" lon="13.55380"><ele>719</ele><name>Monte San Nicolò</name><sym>Summit</sym></wpt>

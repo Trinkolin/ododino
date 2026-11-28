@@ -2,7 +2,7 @@
 <gpx version="1.1" creator="Ododino" xmlns="http://www.topografix.com/GPX/1/1">
 <metadata>
 <name>Sentiero Hum</name>
-<link href="https://ododino.it"><text>Ododino</text></link>
+<link href="https://trinkolin.github.io/ododino"><text>Ododino</text></link>
 <desc>Tracciato indicativo / Indicative route. Dati © contributori OpenStreetMap (ODbL), https://www.openstreetmap.org/relation/7112799 ; altitudini Copernicus DEM GLO-30. Emergenza / Emergency: 112</desc>
 </metadata>
 <wpt lat="46.14966" lon="13.63135"><ele>912</ele><name>Monte Cum / Hum</name><sym>Summit</sym></wpt>

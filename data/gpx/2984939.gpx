@@ -2,7 +2,7 @@
 <gpx version="1.1" creator="Ododino" xmlns="http://www.topografix.com/GPX/1/1">
 <metadata>
 <name>Sentiero CAI 750</name>
-<link href="https://ododino.it"><text>Ododino</text></link>
+<link href="https://trinkolin.github.io/ododino"><text>Ododino</text></link>
 <desc>Tracciato indicativo / Indicative route. Dati © contributori OpenStreetMap (ODbL), https://www.openstreetmap.org/relation/2984939 ; altitudini Copernicus DEM GLO-30. Emergenza / Emergency: 112</desc>
 </metadata>
 <wpt lat="46.20296" lon="13.53851"><ele>1325</ele><name>Rifugio Alpino Guglielmo Pelizzo</name><desc>Rifugio o ricovero / Hut or shelter</desc><sym>Lodge</sym></wpt>

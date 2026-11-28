@@ -8,7 +8,7 @@ window.I18N = {
     ['de', 'DE', 'Deutsch', 'de-DE'],
     ['fr', 'FR', 'Français', 'fr-FR'],
   ],
-  CONTACT: 'contact@ododino.it',
+  CONTACT: 'contact@ododino.com',
   // Responsable du traitement (RGPD, art. 13) : prénom + initiale du nom
   CONTROLLER: 'Jess C.',
   PRIVACY_UPDATED: '2026-11-26',

@@ -2,7 +2,7 @@
 <gpx version="1.1" creator="Ododino" xmlns="http://www.topografix.com/GPX/1/1">
 <metadata>
 <name>Sentiero CAI 752</name>
-<link href="https://ododino.it"><text>Ododino</text></link>
+<link href="https://trinkolin.github.io/ododino"><text>Ododino</text></link>
 <desc>Tracciato indicativo / Indicative route. Dati © contributori OpenStreetMap (ODbL), https://www.openstreetmap.org/relation/2982053 ; altitudini Copernicus DEM GLO-30. Emergenza / Emergency: 112</desc>
 </metadata>
 <wpt lat="46.17111" lon="13.44784"><ele>949</ele><name>Monte Craguenza / Kraguojnca</name><sym>Summit</sym></wpt>

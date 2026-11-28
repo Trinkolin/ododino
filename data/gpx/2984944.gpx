@@ -2,7 +2,7 @@
 <gpx version="1.1" creator="Ododino" xmlns="http://www.topografix.com/GPX/1/1">
 <metadata>
 <name>Sentiero CAI 750a</name>
-<link href="https://ododino.it"><text>Ododino</text></link>
+<link href="https://trinkolin.github.io/ododino"><text>Ododino</text></link>
 <desc>Tracciato indicativo / Indicative route. Dati © contributori OpenStreetMap (ODbL), https://www.openstreetmap.org/relation/2984944 ; altitudini Copernicus DEM GLO-30. Emergenza / Emergency: 112</desc>
 </metadata>
 <wpt lat="46.20920" lon="13.52499"><ele>1550</ele><name>Dom na Matajure</name><desc>Rifugio o ricovero / Hut or shelter</desc><sym>Lodge</sym></wpt>
