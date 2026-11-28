@@ -94,11 +94,13 @@ export class MapStateService {
 
   selectPoi(item: Poi, move = true): void {
     this.selection.set({ kind: 'poi', item });
+    if (this.tab() === 'trails') this.tab.set('pois'); // la navigation suit : un lieu ouvert depuis « Sentiers » → « Lieux »
     this.showPanel(true);
     if (move) this.map?.flyTo(item.lat, item.lon, 15);
   }
   selectTrail(item: Trail, fit = true): void {
     this.selection.set({ kind: 'trail', item });
+    if (this.tab() === 'pois') this.tab.set('trails'); // un sentier ouvert depuis « Lieux » → « Sentiers »
     this.showPanel(true);
     if (fit) this.map?.fitTrail(item);
   }
