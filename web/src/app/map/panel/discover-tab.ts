@@ -5,6 +5,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatListModule } from '@angular/material/list';
 import { I18nService } from '../../i18n/i18n.service';
 import { MatIconModule } from '@angular/material/icon';
+import { MatRippleModule } from '@angular/material/core';
 import { PackImg } from '../../offline/pack-img';
 import { CATS, NETS } from '../config';
 import { CardInfo, DataService } from '../data.service';
@@ -14,7 +15,13 @@ import { MapStateService } from '../map-state.service';
 /** Onglet « Découvrir » : mes favoris, puis les fiches phares (vignette, titre, résumé, « Sur la carte »). */
 @Component({
   selector: 'odo-discover-tab',
-  imports: [RouterLink, MatButtonModule, MatCardModule, MatListModule, MatIconModule, PackImg],
+  imports: [RouterLink, MatButtonModule, MatCardModule, MatListModule, MatIconModule, MatRippleModule, PackImg],
+  styles: `
+    .open { display: block; position: relative; overflow: hidden; color: inherit; text-decoration: none; border-radius: inherit; }
+    .open:focus { outline: none; }
+    .open:focus-visible { outline: 2px solid var(--mat-sys-secondary); outline-offset: -2px; }
+    .open:hover { background: color-mix(in srgb, var(--mat-sys-on-surface) 4%, transparent); }
+  `,
   templateUrl: './discover-tab.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

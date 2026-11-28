@@ -7,7 +7,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { I18nService } from '../../i18n/i18n.service';
 import { MatIconModule } from '@angular/material/icon';
-import { NETS, Net, norm } from '../config';
+import { NETS, Net, hm, norm } from '../config';
 import { DataService, Trail } from '../data.service';
 import { FavoritesService } from '../favorites.service';
 import { MapStateService } from '../map-state.service';
@@ -82,8 +82,12 @@ export class TrailsTab {
       && (!q || norm([this.state.trailTitle(x.p), x.p['name'], x.p['ref'], x.p['from'], x.p['to'], x.p['description']].join(' ')).includes(q)));
   });
 
+  /** Ce qui compte pour préparer la sortie : distance, dénivelé positif, durée, difficulté (CAI, sinon SAC estimée).
+   *  Le réseau se lit à la couleur et dans les filtres. */
   protected sub(x: Trail): string {
-    return [`${this.i18n.num(x.km, 1)} km`, x.p['cai_scale'], this.i18n.t('nets.' + x.net)].filter(Boolean).join(' · ');
+    const st = x.p['stats'];
+    return [`${this.i18n.num(st ? st.km : x.km, 1)} km`, st && `+${this.i18n.num(st.gain)} m`, st && hm(st.minutes),
+      x.p['cai_scale'] || x.p['sac_max']].filter(Boolean).join(' · ');
   }
   protected trackId = (_: number, x: { id: string }) => x.id;
   protected toggle(k: Net): void {

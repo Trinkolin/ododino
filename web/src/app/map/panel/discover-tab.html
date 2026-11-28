@@ -17,19 +17,21 @@
   <h2 class="mat-title-medium">{{ i18n.t('cardsTitle') }}</h2>
   <p class="mat-body-medium">{{ i18n.t('discoverLead') }}</p>
   @for (c of cards(); track c.slug) {
+    <!-- toute la carte ouvre la fiche ; « Sur la carte » reste un bouton à part -->
     <mat-card appearance="outlined">
-      @if (c.thumb) { <img mat-card-image odoPackImg [src]="c.thumb" alt="" loading="lazy" /> }
-      <mat-card-header>
-        <mat-icon mat-card-avatar [svgIcon]="icon(c)" [style.color]="color(c)"></mat-icon>
-        <mat-card-title>{{ c.titles[i18n.lang()] }}</mat-card-title>
-      </mat-card-header>
-      <mat-card-content><p>{{ summary(c) }}</p></mat-card-content>
-      <mat-card-actions>
-        <a mat-button [routerLink]="['/', i18n.lang(), c.slug]"><mat-icon svgIcon="menu_book"></mat-icon> {{ i18n.t('readMore') }}</a>
-        @if (c.osm) {
+      <a class="open" matRipple [routerLink]="['/', i18n.lang(), c.slug]">
+        @if (c.thumb) { <img mat-card-image odoPackImg [src]="c.thumb" alt="" loading="lazy" /> }
+        <mat-card-header>
+          <mat-icon mat-card-avatar [svgIcon]="icon(c)" [style.color]="color(c)"></mat-icon>
+          <mat-card-title>{{ c.titles[i18n.lang()] }}</mat-card-title>
+        </mat-card-header>
+        <mat-card-content><p>{{ summary(c) }}</p></mat-card-content>
+      </a>
+      @if (c.osm) {
+        <mat-card-actions align="end">
           <button mat-button (click)="state.open(c.osm)"><mat-icon svgIcon="location_on"></mat-icon> {{ i18n.t('onMap') }}</button>
-        }
-      </mat-card-actions>
+        </mat-card-actions>
+      }
     </mat-card>
   }
 </div>

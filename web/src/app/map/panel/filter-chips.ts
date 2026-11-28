@@ -19,7 +19,7 @@ export interface Chip { key: string; label: string; color: string; count: number
       <mat-chip-listbox multiple class="row" [attr.aria-label]="label()" [value]="value()" (change)="change($event)">
         @for (c of chips(); track c.key) {
           <mat-chip-option [value]="c.key" (dblclick)="solo.emit(c.key)">
-            <mat-icon matChipAvatar svgIcon="circle" [style.color]="c.color"></mat-icon>
+            <mat-icon matChipAvatar svgIcon="circle-fill" [style.color]="c.color"></mat-icon>
             {{ c.label }} ({{ c.count }})
           </mat-chip-option>
         }
@@ -34,7 +34,12 @@ export interface Chip { key: string; label: string; color: string; count: number
     :host { display: block; }
     .line { display: flex; align-items: center; gap: 4px; }
     .row { flex: 1; min-width: 0; }
-    .row ::ng-deep .mdc-evolution-chip-set__chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .row ::ng-deep .mdc-evolution-chip-set__chips {
+      flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+      // bords fondus : on voit que la rangée continue et qu'elle défile
+      mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 32px), transparent 100%);
+      padding: 0 24px 0 4px;
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

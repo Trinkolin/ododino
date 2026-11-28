@@ -32,6 +32,10 @@ const CLUSTER_UNTIL = 14, CELL = 72;
   imports: [MatButtonModule, MatTooltipModule, MatIconModule, MatMenuModule, MatDividerModule, Legend],
   template: `
     <div #host class="leaflet-host" [attr.aria-label]="i18n.t('map')"></div>
+    <!-- Itinéraire : rappel sur la carte de ce qu'il faut faire (départ, puis étapes) -->
+    @if (state.tab() === 'route' && (!state.handset() || state.sheet() === 'open')) {
+      <div class="hint mat-body-medium" role="status">{{ i18n.t(route.pins().length ? 'routeTapNext' : 'routeTapStart') }}</div>
+    }
     <!-- Boutons flottants M3 (petits FAB) : calques, position, cadrage ; zoom à part (inutile au doigt) -->
     <div class="tools">
       <odo-legend />
@@ -77,6 +81,13 @@ const CLUSTER_UNTIL = 14, CELL = 72;
     .tools { top: 16px; }
     .zoom { bottom: 40px; }
     .menu-h { padding: 8px 16px; color: var(--mat-sys-on-surface-variant); }
+    // bannière M3 (surface inverse, comme un snackbar), au centre en haut de la carte
+    .hint {
+      position: absolute; z-index: 800; top: 16px; left: calc(50% + var(--odo-left, 0px) / 2); transform: translateX(-50%);
+      max-width: calc(100% - var(--odo-left, 0px) - 152px); padding: 10px 16px; pointer-events: none; text-align: center;
+      background: var(--mat-sys-inverse-surface); color: var(--mat-sys-inverse-on-surface);
+      border-radius: var(--mat-sys-corner-extra-small); box-shadow: var(--mat-sys-level3);
+    }
   `,
   // contrôles Leaflet (échelle, attributions) décalés hors du panneau qui couvre la carte
   host: { '[class.compact]': 'state.handset()', '[style.--odo-left]': 'state.inset().left + "px"' },
@@ -86,7 +97,7 @@ export class MapView {
   protected readonly i18n = inject(I18nService);
   protected readonly state = inject(MapStateService);
   private readonly data = inject(DataService);
-  private readonly route = inject(RouteService);
+  protected readonly route = inject(RouteService);
   private readonly offline = inject(OfflineService);
   private readonly snack = inject(MatSnackBar);
   private readonly host = viewChild.required<ElementRef<HTMLDivElement>>('host');
