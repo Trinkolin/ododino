@@ -10,7 +10,7 @@ import { MatDividerModule } from '@angular/material/divider';
 import { I18nService } from '../i18n/i18n.service';
 import { MatIconModule } from '@angular/material/icon';
 import { DataService } from '../map/data.service';
-import { MapStateService, PEEK, Sheet, sheetHeight } from '../map/map-state.service';
+import { MapStateService, sheetHeight } from '../map/map-state.service';
 import { DESTINATIONS, Nav } from '../map/nav';
 import { MapView } from '../map/map-view';
 import { SelectionCard } from '../map/selection-card';
@@ -45,8 +45,8 @@ export class MapPage {
   /** titre du panneau : la destination courante */
   protected readonly title = computed(() => this.i18n.t(DESTINATIONS.find((d) => d.key === this.state.tab())!.label));
 
-  // ---------- Panneau glissant (téléphone) ----------
-  /** hauteur pendant qu'on fait glisser la poignée (null : au repos, sur une des trois positions) */
+  // ---------- Panneau du bas (téléphone) ----------
+  /** hauteur pendant qu'on fait glisser la poignée vers le bas (null : au repos) */
   protected readonly drag = signal<number | null>(null);
   protected readonly sheetPx = computed(() => this.drag() ?? sheetHeight(this.state.sheet(), this.state.stageH()));
   private start: { y: number; h: number } | null = null;
@@ -105,20 +105,15 @@ export class MapPage {
     if (!this.start) return;
     const dy = this.start.y - e.clientY;
     if (this.drag() === null && Math.abs(dy) < 6) return; // simple toucher
-    this.drag.set(Math.max(PEEK, Math.min(this.state.stageH(), this.start.h + dy)));
+    this.drag.set(Math.max(0, Math.min(this.start.h, this.start.h + dy))); // seulement vers le bas : pour fermer
   }
-  /** Relâché : la position la plus proche ; un simple toucher passe à la suivante. */
+  /** Relâché : fermé si on l'a descendu d'un quart ou plus, sinon il reprend sa hauteur ; un simple toucher le ferme. */
   protected dragEnd(_: PointerEvent): void {
     if (!this.start) return;
-    const h = this.drag();
+    const h = this.drag(), full = this.start.h;
     this.start = null;
     this.drag.set(null);
-    if (h === null) { this.cycle(); return; }
-    const H = this.state.stageH();
-    const near = (['peek', 'half', 'full'] as Sheet[]).reduce((a, b) => (Math.abs(sheetHeight(b, H) - h) < Math.abs(sheetHeight(a, H) - h) ? b : a));
-    this.state.sheet.set(near);
+    if (h === null || h < full * 0.75) this.close();
   }
-  protected cycle(): void {
-    this.state.sheet.update((s) => (s === 'peek' ? 'half' : s === 'half' ? 'full' : 'peek'));
-  }
+  protected close(): void { this.state.sheet.set('closed'); }
 }

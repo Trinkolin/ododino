@@ -10,7 +10,7 @@ import { I18nService } from '../i18n/i18n.service';
 import { MatIconModule } from '@angular/material/icon';
 import { CATS, MINOR, SAC } from './config';
 import { DataService, Poi } from './data.service';
-import { MapStateService, PEEK } from './map-state.service';
+import { MapStateService } from './map-state.service';
 import { Legend } from './legend';
 import { RouteService } from './route.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -79,7 +79,7 @@ const CLUSTER_UNTIL = 14, CELL = 72;
     .menu-h { padding: 8px 16px; color: var(--mat-sys-on-surface-variant); }
   `,
   // contrôles Leaflet (échelle, attributions) décalés hors du panneau qui couvre la carte
-  host: { '[class.compact]': 'state.handset()', '[style.--odo-left]': 'state.inset().left + "px"', '[style.--odo-bottom]': '(state.handset() ? PEEK : 0) + "px"' },
+  host: { '[class.compact]': 'state.handset()', '[style.--odo-left]': 'state.inset().left + "px"' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MapView {
@@ -91,7 +91,6 @@ export class MapView {
   private readonly snack = inject(MatSnackBar);
   private readonly host = viewChild.required<ElementRef<HTMLDivElement>>('host');
   protected readonly gpsOn = signal(false);
-  protected readonly PEEK = PEEK;
 
   private L!: LeafletNS;
   private map!: Leaflet.Map;
@@ -166,7 +165,10 @@ export class MapView {
     map.on('zoomend', () => { if (this.data.pois().length) this.syncPoiVisibility(); });
     map.attributionControl.setPrefix(false);
     // clic sur la carte : une étape quand l'onglet « Itinéraire » est ouvert, sinon on désélectionne
-    map.on('click', (e) => { if (this.state.tab() === 'route') this.route.add(e.latlng.lat, e.latlng.lng); else this.state.clear(); });
+    map.on('click', (e) => {
+      if (this.state.tab() === 'route') this.route.add(e.latlng.lat, e.latlng.lng);
+      else { this.state.clear(); this.state.showPanel(false); }
+    });
     this.routeLayer = L.layerGroup().addTo(map);
     this.state.map = {
       // le point vient au centre de la partie visible (le panneau peut couvrir la gauche ou le bas de la carte)

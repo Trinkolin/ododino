@@ -8,14 +8,15 @@
   <div class="stage" #stage>
     <odo-map-view class="map" />
 
-    <section class="pane" [class.closed]="state.layout() === 'medium' && !state.paneOpen()" [class.dragging]="drag() !== null"
+    <section class="pane" [class.closed]="state.handset() ? state.sheet() === 'closed' : state.layout() === 'medium' && !state.paneOpen()"
+      [class.dragging]="drag() !== null"
       [style.height]="state.handset() ? sheetPx() + 'px' : null" [attr.aria-label]="title()">
       @if (state.handset()) {
-        <!-- poignée du panneau glissant : la toucher ou la faire glisser (aperçu, moitié, plein écran) -->
+        <!-- poignée du panneau du bas : la toucher ou la faire glisser vers le bas le ferme -->
         <div class="handle" (pointerdown)="dragStart($event)" (pointermove)="dragMove($event)" (pointerup)="dragEnd($event)"
           (pointercancel)="dragEnd($event)">
-          <button type="button" class="grip" [attr.aria-label]="i18n.t('togglePanel')" [attr.aria-expanded]="state.sheet() !== 'peek'"
-            (click)="$event.stopPropagation()" (keydown.enter)="cycle()" (keydown.space)="$event.preventDefault(); cycle()"></button>
+          <button type="button" class="grip" [attr.aria-label]="i18n.t('close')"
+            (click)="$event.stopPropagation()" (keydown.enter)="close()" (keydown.space)="$event.preventDefault(); close()"></button>
           @if (!state.selection()) { <h2 class="title">{{ title() }}</h2> }
         </div>
       }
@@ -48,9 +49,9 @@
           </div>
         }
       </div>
-      <!-- téléphone : crédits et « À propos » seulement en plein écran (la carte garde ses attributions) -->
-      <mat-divider [hidden]="state.handset() && state.sheet() !== 'full'"></mat-divider>
-      <footer class="foot mat-body-small" [hidden]="state.handset() && state.sheet() !== 'full'">
+      <!-- téléphone : crédits et « À propos » seulement sous « Découvrir » (la carte garde ses attributions) -->
+      <mat-divider [hidden]="state.handset() && (state.tab() !== 'discover' || !!state.selection())"></mat-divider>
+      <footer class="foot mat-body-small" [hidden]="state.handset() && (state.tab() !== 'discover' || !!state.selection())">
         {{ i18n.t('dataBy') }} <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">{{ i18n.t('contributors') }}</a> (ODbL)
         @if (updated()) { · {{ i18n.t('updated') }} {{ updated() }} }<br />
         <a [routerLink]="['/', i18n.lang(), 'about']">{{ i18n.t('about') }}</a> · <a href="tel:112">SOS 112</a>

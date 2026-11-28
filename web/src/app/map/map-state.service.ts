@@ -11,13 +11,12 @@ const COMPACT = '(max-width: 599.98px)', MEDIUM = '(max-width: 839.98px)';
 export type Tab = 'discover' | 'pois' | 'trails' | 'route' | 'offline';
 /** Classes de fenêtre Material 3 : téléphone (< 600 px), tablette (< 840 px), ordinateur */
 export type Layout = 'compact' | 'medium' | 'expanded';
-/** Téléphone : hauteur du panneau glissant (aperçu, moitié, plein écran) */
-export type Sheet = 'peek' | 'half' | 'full';
-/** largeur du panneau liste / détail (M3 : 360 dp) et hauteur de l'aperçu du panneau glissant */
+/** Téléphone : panneau du bas fermé (par défaut) ou ouvert, toujours à la même hauteur */
+export type Sheet = 'closed' | 'open';
+/** largeur du panneau liste / détail (M3 : 360 dp) */
 export const PANE = 360;
-export const PEEK = 72;
-/** Hauteur visible du panneau glissant dans une zone de hauteur h */
-export const sheetHeight = (s: Sheet, h: number): number => (s === 'full' ? h : s === 'half' ? Math.round(h * 0.55) : Math.min(PEEK, h));
+/** Hauteur du panneau du bas dans une zone de hauteur h (la carte reste visible au-dessus) */
+export const sheetHeight = (s: Sheet, h: number): number => (s === 'open' ? Math.round(h * 0.6) : 0);
 export type Selection = { kind: 'poi'; item: Poi } | { kind: 'trail'; item: Trail } | null;
 
 /** Ce que la carte sait faire pour le reste de l'app (fourni par MapView une fois Leaflet prêt). */
@@ -40,7 +39,7 @@ export class MapStateService {
   /** Tablette : panneau ouvert par-dessus la carte (sur ordinateur, il reste à côté) */
   readonly paneOpen = signal(true);
   /** Téléphone : position du panneau glissant */
-  readonly sheet = signal<Sheet>('peek');
+  readonly sheet = signal<Sheet>('closed');
   /** hauteur de la zone carte + panneau (mesurée par la page) */
   readonly stageH = signal(0);
   readonly selection = signal<Selection>(null);
@@ -60,7 +59,7 @@ export class MapStateService {
   /** Partie de la carte couverte par le panneau (pour centrer et cadrer dans ce qui reste visible) */
   readonly inset = computed(() => {
     const l = this.layout();
-    if (l === 'compact') return { left: 0, bottom: Math.min(sheetHeight(this.sheet(), this.stageH()), this.stageH() - PEEK) };
+    if (l === 'compact') return { left: 0, bottom: sheetHeight(this.sheet(), this.stageH()) };
     return { left: l === 'medium' && this.paneOpen() ? PANE : 0, bottom: 0 };
   });
 
@@ -89,12 +88,12 @@ export class MapStateService {
 
   selectPoi(item: Poi, move = true): void {
     this.selection.set({ kind: 'poi', item });
-    this.reveal();
+    this.showPanel(true);
     if (move) this.map?.flyTo(item.lat, item.lon, 15);
   }
   selectTrail(item: Trail, fit = true): void {
     this.selection.set({ kind: 'trail', item });
-    this.reveal();
+    this.showPanel(true);
     if (fit) this.map?.fitTrail(item);
   }
   clear(): void { this.selection.set(null); }
@@ -107,24 +106,23 @@ export class MapStateService {
     if (trail) this.selectTrail(trail);
   }
 
-  /** Ouvre ou ferme le panneau : moitié d'écran ou aperçu sur téléphone, par-dessus la carte sur tablette ;
+  /** Ouvre ou ferme le panneau : en bas de l'écran sur téléphone, par-dessus la carte sur tablette ;
    *  sur ordinateur il reste toujours à côté de la carte. */
   showPanel(open: boolean): void {
-    if (this.layout() === 'compact') this.sheet.set(open ? (this.sheet() === 'full' ? 'full' : 'half') : 'peek');
+    if (this.layout() === 'compact') this.sheet.set(open ? 'open' : 'closed');
     else if (this.layout() === 'medium') this.paneOpen.set(open);
   }
 
-  /** Un lieu ou un sentier choisi : son détail dans le panneau, et la carte visible au-dessus (téléphone : mi-hauteur) */
-  private reveal(): void {
-    if (this.layout() === 'compact') this.sheet.set('half');
-    else if (this.layout() === 'medium') this.paneOpen.set(true);
-  }
-
-  /** Barre de navigation : une destination ; toucher celle qui est active ouvre ou replie le panneau. */
+  /** Barre de navigation : une destination ; toucher celle qui est active referme le panneau (téléphone, tablette). */
   go(tab: Tab): void {
-    if (this.tab() === tab && !this.selection()) {
-      if (this.layout() === 'compact') this.sheet.set(this.sheet() === 'peek' ? 'half' : 'peek');
-      else if (this.layout() === 'medium') this.paneOpen.update((v) => !v);
+    // téléphone : toucher la destination dont le panneau est ouvert le referme
+    if (this.layout() === 'compact' && this.tab() === tab && this.sheet() === 'open' && !this.selection()) {
+      this.sheet.set('closed');
+      return;
+    }
+    // tablette : même chose pour le panneau posé sur la carte
+    if (this.layout() === 'medium' && this.tab() === tab && !this.selection()) {
+      this.paneOpen.update((v) => !v);
       return;
     }
     this.tab.set(tab);

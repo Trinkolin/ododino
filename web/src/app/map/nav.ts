@@ -23,7 +23,8 @@ export const DESTINATIONS: { key: Tab; icon: string; label: string }[] = [
   template: `
     <nav [attr.aria-label]="i18n.t('map')">
       @for (d of dests; track d.key) {
-        @let on = state.tab() === d.key;
+        <!-- téléphone : aucune destination active tant que le panneau du bas est fermé -->
+        @let on = state.tab() === d.key && (!state.handset() || state.sheet() === 'open');
         <button type="button" class="item" [class.on]="on" [attr.aria-current]="on ? 'page' : null" (click)="state.go(d.key)">
           <span class="ind" matRipple><mat-icon [svgIcon]="on ? d.icon + '-fill' : d.icon"></mat-icon></span>
           <span class="lbl">{{ i18n.t(d.label) }}</span>
