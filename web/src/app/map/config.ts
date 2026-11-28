@@ -44,6 +44,10 @@ export { dist } from '../geo/geo';
 import { dist } from '../geo/geo';
 export const lengthOf = (parts: number[][][]): number =>
   parts.reduce((s, p) => s + p.slice(1).reduce((u, c, i) => u + dist(p[i], c), 0), 0);
+/** Traceur d'itinéraire (onglet « Itinéraire », bouton « Itinéraire » d'un lieu, liens #route=) : retiré pour le
+ *  moment à la demande de l'auteur ; le code reste. Le remettre : true ici, et graph.json dans le pack (prepare.mjs). */
+export const ROUTE_PLANNER = false;
+
 export const hm = (min: number): string => `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`;
 export const noteUrl = (lat: number, lon: number): string =>
   `https://www.openstreetmap.org/note/new?lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}#map=17/${lat.toFixed(5)}/${lon.toFixed(5)}`;

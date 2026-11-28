@@ -8,7 +8,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { I18nService } from '../i18n/i18n.service';
 import { I18N } from '../i18n/messages.generated';
 import { MatIconModule } from '@angular/material/icon';
-import { CATS, dist, hm, noteUrl, safeUrl } from './config';
+import { CATS, ROUTE_PLANNER, dist, hm, noteUrl, safeUrl } from './config';
 import { DataService, Poi, Trail } from './data.service';
 import { FavoritesService } from './favorites.service';
 import { MapStateService, Selection } from './map-state.service';
@@ -47,6 +47,7 @@ export class SelectionCard {
   private readonly route = inject(RouteService);
   private readonly snack = inject(MatSnackBar);
   protected readonly CATS = CATS;
+  protected readonly routePlanner = ROUTE_PLANNER;
   protected readonly timetableUrl = I18N.timetableUrl;
 
   protected readonly sel = this.state.selection;

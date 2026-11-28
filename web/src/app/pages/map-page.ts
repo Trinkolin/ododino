@@ -12,6 +12,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { DataService } from '../map/data.service';
 import { MapStateService, sheetHeight } from '../map/map-state.service';
 import { DESTINATIONS, Nav } from '../map/nav';
+import { ROUTE_PLANNER } from '../map/config';
 import { MapView } from '../map/map-view';
 import { SelectionCard } from '../map/selection-card';
 import { DiscoverTab } from '../map/panel/discover-tab';
@@ -74,6 +75,7 @@ export class MapPage {
         const m = ('#' + (this.activated.snapshot.fragment ?? '')).match(/^#(poi|trail|route)=(.+)$/);
         if (!m) return;
         if (m[1] === 'route') {
+          if (!ROUTE_PLANNER) return; // traceur retiré : la carte s'ouvre normalement
           this.state.tab.set('route');
           this.route.fromHash(decodeURIComponent(m[2])).then((pts) => this.state.map?.fitCoords(pts)).catch(() => undefined);
         } else this.state.open(decodeURIComponent(m[2]));

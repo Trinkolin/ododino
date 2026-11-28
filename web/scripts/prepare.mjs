@@ -87,7 +87,8 @@ const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true })
   .flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
 const rel = (f) => path.relative(site, f).split(path.sep).join('/');
 const PACK = [
-  ...walk(path.join(site, 'data')).filter((f) => /\.(geojson|json|gpx)$/.test(f) && !f.endsWith('offline-files.json')),
+  // graph.json (traceur d'itinéraire, 3,3 Mo) : hors du pack tant que le traceur est retiré (ROUTE_PLANNER, map/config.ts)
+  ...walk(path.join(site, 'data')).filter((f) => /\.(geojson|json|gpx)$/.test(f) && !f.endsWith('offline-files.json') && !f.endsWith('graph.json')),
   path.join(site, 'tiles', 'basemap.pmtiles'),
   // vignettes de « Découvrir » et photos des fiches
   ...walk(path.join(site, 'cards')).filter((f) => f.endsWith('.jpg')),

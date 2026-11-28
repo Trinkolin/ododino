@@ -3,14 +3,16 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatRippleModule } from '@angular/material/core';
 import { I18nService } from '../i18n/i18n.service';
 import { MapStateService, Tab } from './map-state.service';
+import { ROUTE_PLANNER } from './config';
 
-export const DESTINATIONS: { key: Tab; icon: string; label: string }[] = [
+const ALL_DESTINATIONS: { key: Tab; icon: string; label: string }[] = [
   { key: 'discover', icon: 'explore', label: 'tabDiscover' },
   { key: 'pois', icon: 'location_on', label: 'tabPois' },
   { key: 'trails', icon: 'hiking', label: 'tabTrails' },
   { key: 'route', icon: 'route', label: 'tabRoute' },
   { key: 'offline', icon: 'download', label: 'offline' },
 ];
+export const DESTINATIONS = ALL_DESTINATIONS.filter((d) => ROUTE_PLANNER || d.key !== 'route');
 
 /**
  * Navigation Material 3 entre les 5 destinations de la carte : rail à gauche (tablette, ordinateur) ou barre

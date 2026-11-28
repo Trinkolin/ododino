@@ -18,7 +18,9 @@
       <a mat-flat-button [routerLink]="['/', i18n.lang(), f.slug]"><mat-icon svgIcon="menu_book"></mat-icon> {{ i18n.t('readMore') }}</a>
     }
     @if (s.kind === 'poi') {
+      @if (routePlanner) {
       <button mat-stroked-button (click)="addToRoute(s.item)"><mat-icon svgIcon="add_location_alt"></mat-icon> {{ i18n.t('addToRoute') }}</button>
+      }
       <a mat-stroked-button [href]="'https://www.openstreetmap.org/directions?to=' + s.item.lat + ',' + s.item.lon" target="_blank" rel="noopener"><mat-icon svgIcon="directions"></mat-icon> {{ i18n.t('goThere') }}</a>
     }
   </div>
