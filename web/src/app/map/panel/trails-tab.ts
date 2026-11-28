@@ -23,7 +23,8 @@ import { Chip, FilterChips } from './filter-chips';
         <mat-icon matIconPrefix svgIcon="search"></mat-icon>
         <input matInput type="search" [placeholder]="i18n.t('searchTrail')" [attr.aria-label]="i18n.t('searchTrail')" [value]="q()" (input)="q.set($any($event.target).value)" autocomplete="off" />
       </mat-form-field>
-      <odo-filter-chips [chips]="chips()" [selected]="state.nets()" [label]="i18n.t('tabTrails')"
+      <!-- couleurs des réseaux sur les puces seulement quand la carte colore par réseau (légende « Réseau ») -->
+      <odo-filter-chips [chips]="chips()" [selected]="state.nets()" [label]="i18n.t('tabTrails')" [colored]="state.colorBy() === 'net'"
         (toggle)="toggle($any($event))" (solo)="state.nets.set(single($any($event)))" (all)="all($event)" />
       <mat-slide-toggle [checked]="state.showPaths()" (change)="state.showPaths.set($event.checked)">{{ i18n.t('showPaths') }}</mat-slide-toggle>
     </div>

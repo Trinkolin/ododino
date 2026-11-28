@@ -20,7 +20,7 @@ export interface Chip { key: string; label: string; color: string; count: number
     <mat-chip-listbox #set multiple class="set" [class.open]="open()" [attr.aria-label]="label()" [value]="value()" (change)="change($event)">
       @for (c of chips(); track c.key) {
         <mat-chip-option [value]="c.key" (dblclick)="solo.emit(c.key)">
-          <mat-icon matChipAvatar svgIcon="circle-fill" [style.color]="c.color"></mat-icon>
+          @if (colored()) { <mat-icon matChipAvatar svgIcon="circle-fill" [style.color]="c.color"></mat-icon> }
           {{ c.label }} ({{ c.count }})
         </mat-chip-option>
       }
@@ -49,6 +49,8 @@ export class FilterChips {
   readonly chips = input.required<Chip[]>();
   readonly selected = input.required<ReadonlySet<string>>();
   readonly label = input('');
+  /** pastille de couleur : seulement si la carte utilise ces couleurs (sinon elle ferait croire à un code) */
+  readonly colored = input(true);
   readonly toggle = output<string>();
   readonly solo = output<string>();
   /** true : tout afficher ; false : tout masquer */
