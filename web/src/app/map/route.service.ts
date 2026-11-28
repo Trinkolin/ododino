@@ -12,6 +12,15 @@ type ImportedRoute = { coords: Coord[]; name: string };
  * Traceur d'itinéraire : étapes, options, résultat, GPX. Le calcul est dans geo/router.ts (pur, testé) ;
  * rien n'est envoyé, le tracé vit dans le lien de la page (#route=…).
  */
+/** Échec HTTP du chargement du graphe : le message est le code (« HTTP 504 ») */
+class GraphError extends Error {}
+/** data/graph.json lu et décodé (réseau, sinon pack hors ligne) */
+async function loadGraph(bypassSw: boolean): Promise<unknown> {
+  const r = await packFetch('data/graph.json', bypassSw);
+  if (!r.ok) throw new GraphError(`HTTP ${r.status}`);
+  return r.json();
+}
+
 @Injectable({ providedIn: 'root' })
 export class RouteService {
   private readonly i18n = inject(I18nService);
@@ -23,7 +32,8 @@ export class RouteService {
   readonly result = signal<PlanResult | null>(null);
   readonly imported = signal<ImportedRoute | null>(null);
   readonly loading = signal(false);
-  readonly loadError = signal(false);
+  /** raison du dernier échec de chargement du graphe (HTTP 504, network, offline, JSON, graph), null sinon */
+  readonly loadError = signal<string | null>(null);
   private router: Router | null = null;
   private graph: Promise<Router> | null = null;
 
@@ -49,10 +59,18 @@ export class RouteService {
   /** Graphe des chemins (data/graph.json), chargé à la première utilisation du traceur. */
   load(): Promise<Router> {
     if (!this.graph) {
-      this.loading.set(true); this.loadError.set(false);
-      this.graph = packFetch('data/graph.json').then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
-        .then((raw) => { this.router = createRouter(raw); this.loading.set(false); return this.router; })
-        .catch((err) => { this.graph = null; this.loading.set(false); this.loadError.set(true); throw err; }); // nouvel essai au prochain clic
+      this.loading.set(true); this.loadError.set(null);
+      // deux essais : le second sans le service worker et sans cache du navigateur (réseau capricieux, cache abîmé)
+      this.graph = loadGraph(false).catch(() => new Promise((ok) => setTimeout(ok, 1500)).then(() => loadGraph(true)))
+        .then((raw) => {
+          try { this.router = createRouter(raw as never); } catch { throw new GraphError('graph'); }
+          this.loading.set(false); return this.router;
+        })
+        .catch((err: unknown) => {
+          this.graph = null; this.loading.set(false); // nouvel essai au prochain clic
+          this.loadError.set(err instanceof GraphError ? err.message : !navigator.onLine ? 'offline' : err instanceof SyntaxError ? 'JSON' : 'network');
+          throw err;
+        });
     }
     return this.graph;
   }
@@ -66,7 +84,10 @@ export class RouteService {
   async add(lat: number, lon: number): Promise<boolean> {
     if (this.imported()) this.clear();
     let r: Router;
-    try { r = await this.load(); } catch { this.toast('routeLoadError'); return false; }
+    try { r = await this.load(); } catch {
+      this.snack.open(`${this.i18n.t('routeLoadError')} (${this.loadError()})`, undefined, { duration: 6000 });
+      return false;
+    }
     const s = r.snap(lon, lat, this.options());
     if (s < 0) { this.toast('routeNoPath'); return false; }
     if (this.points().length >= MAX_POINTS) return false;

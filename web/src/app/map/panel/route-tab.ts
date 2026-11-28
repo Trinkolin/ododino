@@ -21,7 +21,7 @@ const COLOR = '#0b7285';
     <div class="odo-stack">
       <p class="mat-body-medium">{{ i18n.t('routeHelp') }}</p>
       @if (route.loading()) { <mat-progress-bar mode="indeterminate"></mat-progress-bar> }
-      @if (route.loadError()) { <p class="mat-body-medium">{{ i18n.t('routeLoadError') }}</p> }
+      @if (route.loadError(); as why) { <p class="mat-body-medium">{{ i18n.t('routeLoadError') }} ({{ why }})</p> }
       <mat-slide-toggle [checked]="route.options().marked" (change)="route.setOption('marked', $event.checked)">{{ i18n.t('routeMarkedOnly') }}</mat-slide-toggle>
       <mat-slide-toggle [checked]="route.options().alpine" (change)="route.setOption('alpine', $event.checked)">{{ i18n.t('routeAllowAlpine') }}</mat-slide-toggle>
 

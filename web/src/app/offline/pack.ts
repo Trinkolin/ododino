@@ -7,9 +7,10 @@ export const PACK_CACHE = 'ododino-offline';
  * Lecture d'un fichier du site : le réseau d'abord (données fraîches), le pack hors ligne s'il ne répond pas.
  * Les adresses relatives (« data/graph.json ») se résolvent contre <base href>, comme au téléchargement du pack.
  */
-export async function packFetch(url: string): Promise<Response> {
+export async function packFetch(url: string, bypassSw = false): Promise<Response> {
   let res: Response | null = null, err: unknown = null;
-  try { res = await fetch(url); if (res.ok) return res; } catch (e) { err = e; }
+  // bypassSw : demande directe au serveur, sans passer par le service worker d'Angular (nouvel essai)
+  try { res = await fetch(bypassSw ? `${url}?ngsw-bypass=true` : url, bypassSw ? { cache: 'reload' } : undefined); if (res.ok) return res; } catch (e) { err = e; }
   if (typeof caches !== 'undefined') {
     const hit = await caches.match(url, { cacheName: PACK_CACHE }).catch(() => undefined);
     if (hit) return hit;
