@@ -23,6 +23,8 @@ import { MapStateService } from './map-state.service';
     <mat-menu #menu="matMenu" xPosition="before">
       <!-- le menu reste ouvert quand on change de couleur -->
       <div class="box" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
+        <!-- seulement ce que montre la carte : pas de lieux sur « Sentiers », seulement les lieux sur « Lieux » -->
+        @if (state.mapFocus() !== 'pois') {
         <div class="mat-title-small head">{{ i18n.t('tabTrails') }}</div>
         <mat-button-toggle-group hideSingleSelectionIndicator [value]="state.colorBy()" (change)="state.colorBy.set($event.value)"
           [attr.aria-label]="i18n.t('legend')">
@@ -34,12 +36,15 @@ import { MapStateService } from './map-state.service';
             <mat-list-item><mat-icon matListItemIcon svgIcon="remove" [style.color]="r.color"></mat-icon><span matListItemTitle>{{ r.label }}</span></mat-list-item>
           }
         </mat-list>
+        }
+        @if (state.mapFocus() !== 'trails') {
         <div class="mat-title-small head">{{ i18n.t('tabPois') }}</div>
         <mat-list>
           @for (c of cats(); track c.key) {
             <mat-list-item><mat-icon matListItemIcon svgIcon="circle-fill" [style.color]="c.color"></mat-icon><span matListItemTitle>{{ c.label }}</span></mat-list-item>
           }
         </mat-list>
+        }
       </div>
     </mat-menu>
   `,

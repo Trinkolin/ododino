@@ -56,6 +56,12 @@ export class MapStateService {
   { initialValue: 'expanded' as Layout });
   /** Téléphone : barre de navigation en bas et panneau glissant */
   readonly handset = computed(() => this.layout() === 'compact');
+  /** Destination que la carte met en avant : aucune (tout est montré) quand le panneau est fermé */
+  readonly mapFocus = computed<Tab | null>(() => {
+    const l = this.layout();
+    if ((l === 'compact' && this.sheet() === 'closed') || (l === 'medium' && !this.paneOpen())) return null;
+    return this.tab();
+  });
   /** Partie de la carte couverte par le panneau (pour centrer et cadrer dans ce qui reste visible) */
   readonly inset = computed(() => {
     const l = this.layout();

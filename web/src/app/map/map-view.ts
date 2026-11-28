@@ -11,6 +11,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { CATS, MINOR, SAC } from './config';
 import { DataService, Poi } from './data.service';
 import { MapStateService } from './map-state.service';
+import { FavoritesService } from './favorites.service';
 import { Legend } from './legend';
 import { RouteService } from './route.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -98,6 +99,7 @@ export class MapView {
   protected readonly state = inject(MapStateService);
   private readonly data = inject(DataService);
   protected readonly route = inject(RouteService);
+  private readonly favs = inject(FavoritesService);
   private readonly offline = inject(OfflineService);
   private readonly snack = inject(MatSnackBar);
   private readonly host = viewChild.required<ElementRef<HTMLDivElement>>('host');
@@ -143,8 +145,10 @@ export class MapView {
     effect(() => { if (this.ready() && this.data.trails().length) untracked(() => this.drawTrails()); });
     effect(() => { if (this.ready() && this.data.pois().length) untracked(() => this.drawPois()); });
     effect(() => { this.state.nets(); if (this.ready()) untracked(() => this.syncTrailVisibility()); });
-    effect(() => { this.state.cats(); if (this.ready()) untracked(() => this.syncPoiVisibility()); });
-    effect(() => { this.state.colorBy(); this.state.selection(); if (this.ready()) untracked(() => this.styleTrails()); });
+    // la carte suit la destination : sans les lieux sur « Sentiers », sentiers atténués sur « Lieux »,
+    // seulement les lieux et sentiers des fiches et des favoris sur « Découvrir »
+    effect(() => { this.state.cats(); this.state.mapFocus(); this.data.featured(); this.favs.ids(); if (this.ready()) untracked(() => this.syncPoiVisibility()); });
+    effect(() => { this.state.colorBy(); this.state.selection(); this.state.mapFocus(); this.data.featured(); this.favs.ids(); if (this.ready()) untracked(() => this.styleTrails()); });
     effect(() => { this.state.selection(); if (this.ready()) untracked(() => { this.markSelected(); this.state.map?.showPoint(null); }); });
     effect(() => { this.state.showPaths(); if (this.ready()) untracked(() => this.syncPaths()); });
     // traceur : tracé, épingles ; curseur en croix quand l'onglet « Itinéraire » est ouvert
@@ -343,7 +347,9 @@ export class MapView {
     const selId = sel?.kind === 'trail' ? sel.item.id : null;
     for (const tr of this.data.trails()) {
       const l = this.trailLines.get(tr.id); if (!l) continue;
-      const dim = !!selId && tr.id !== selId, on = tr.id === selId;
+      // atténués : un autre sentier est choisi, ou on parcourt les lieux
+      const focus = this.state.mapFocus();
+      const dim = (!!selId && tr.id !== selId) || (!selId && (focus === 'pois' || (focus === 'discover' && !this.inDiscover(tr.id)))), on = tr.id === selId;
       l.line.setStyle({ color: this.state.trailColor(tr), weight: on ? 7 : 4, opacity: dim ? 0.3 : 0.95 });
       l.casing.setStyle({ weight: on ? 12 : 8, opacity: dim ? 0.2 : 0.9, color: on ? '#111' : '#fff' });
       if (on) { l.casing.bringToFront(); l.line.bringToFront(); }
@@ -379,8 +385,9 @@ export class MapView {
     const cells = new Map<string, Poi[]>();
     for (const x of this.data.pois()) {
       const selected = sel?.kind === 'poi' && sel.item.id === x.id;
-      // le lieu sélectionné reste visible même si sa catégorie est masquée
-      if (!this.state.cats().has(x.cat) && !selected) continue;
+      // le lieu sélectionné reste visible même si sa catégorie est masquée ; sur « Sentiers », lui seul
+      const focus = this.state.mapFocus();
+      if ((!this.state.cats().has(x.cat) || focus === 'trails' || (focus === 'discover' && !this.inDiscover(x.id))) && !selected) continue;
       if (z >= CLUSTER_UNTIL || x.star || selected) { this.groups.pois.addLayer(this.markers.get(x.id)!); continue; }
       const pt = map.project([x.lat, x.lon], z), key = `${Math.floor(pt.x / CELL)}:${Math.floor(pt.y / CELL)}`;
       cells.set(key, [...(cells.get(key) ?? []), x]);
@@ -397,6 +404,9 @@ export class MapView {
     }
     this.markSelected();
   }
+  /** Dans la section « Découvrir » : un lieu ou un sentier qui a sa fiche, ou un favori */
+  private inDiscover(id: string): boolean { return !!this.data.featured()[id] || this.favs.has(id); }
+
   private markSelected(): void {
     this.host().nativeElement.querySelectorAll('.leaflet-marker-icon.is-selected').forEach((el) => el.classList.remove('is-selected'));
     const sel = this.state.selection();

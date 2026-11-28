@@ -1,45 +1,46 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, output, signal, viewChild,
+} from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipListboxChange, MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
-import { MatTooltipModule } from '@angular/material/tooltip';
 import { I18nService } from '../../i18n/i18n.service';
 
 export interface Chip { key: string; label: string; color: string; count: number; }
 
 /**
- * Filtres (puces de filtre M3 à choix multiples) sur une ligne qu'on fait défiler, suivie de « Tout masquer / Tout afficher ».
- * Double-clic sur un filtre : lui seul. La pastille porte la couleur de la catégorie ou du réseau.
+ * Filtres (puces de filtre M3 à choix multiples) qui passent à la ligne, repliés sur deux lignes avec « Voir tout »,
+ * puis « Tout masquer / Tout afficher ». Double-clic sur un filtre : lui seul. La pastille porte la couleur
+ * de la catégorie ou du réseau.
  */
 @Component({
   selector: 'odo-filter-chips',
-  imports: [MatChipsModule, MatButtonModule, MatIconModule, MatTooltipModule],
+  imports: [MatChipsModule, MatButtonModule, MatIconModule],
   template: `
-    <div class="line">
-      <mat-chip-listbox multiple class="row" [attr.aria-label]="label()" [value]="value()" (change)="change($event)">
-        @for (c of chips(); track c.key) {
-          <mat-chip-option [value]="c.key" (dblclick)="solo.emit(c.key)">
-            <mat-icon matChipAvatar svgIcon="circle-fill" [style.color]="c.color"></mat-icon>
-            {{ c.label }} ({{ c.count }})
-          </mat-chip-option>
-        }
-      </mat-chip-listbox>
-      <button mat-icon-button (click)="all.emit(!anyOn())" [matTooltip]="i18n.t(anyOn() ? 'hideAll' : 'showAll')"
-        [attr.aria-label]="i18n.t(anyOn() ? 'hideAll' : 'showAll')">
-        <mat-icon [svgIcon]="anyOn() ? 'visibility_off' : 'visibility'"></mat-icon></button>
+    <mat-chip-listbox #set multiple class="set" [class.open]="open()" [attr.aria-label]="label()" [value]="value()" (change)="change($event)">
+      @for (c of chips(); track c.key) {
+        <mat-chip-option [value]="c.key" (dblclick)="solo.emit(c.key)">
+          <mat-icon matChipAvatar svgIcon="circle-fill" [style.color]="c.color"></mat-icon>
+          {{ c.label }} ({{ c.count }})
+        </mat-chip-option>
+      }
+    </mat-chip-listbox>
+    <div class="actions">
+      @if (overflows() || open()) {
+        <button mat-button (click)="open.update((v) => !v)" [attr.aria-expanded]="open()">
+          <mat-icon [svgIcon]="open() ? 'keyboard_arrow_up' : 'keyboard_arrow_down'"></mat-icon>
+          {{ i18n.t(open() ? 'fewerFilters' : 'moreFilters') }}</button>
+      }
+      <span class="spacer"></span>
+      <button mat-button (click)="all.emit(!anyOn())">{{ i18n.t(anyOn() ? 'hideAll' : 'showAll') }}</button>
     </div>
   `,
-  // une seule ligne : puces de filtre M3 qu'on fait défiler, puis « Tout masquer / Tout afficher »
+  // repliés : deux lignes de puces (2 × 48 px, marges comprises) ; dépliés : toutes
   styles: `
     :host { display: block; }
-    .line { display: flex; align-items: center; gap: 4px; }
-    .row { flex: 1; min-width: 0; }
-    .row ::ng-deep .mdc-evolution-chip-set__chips {
-      flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
-      // bords fondus : on voit que la rangée continue et qu'elle défile
-      mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 32px), transparent 100%);
-      padding: 0 24px 0 4px;
-    }
+    .set:not(.open) { display: block; max-height: 96px; overflow: hidden; }
+    .actions { display: flex; align-items: center; margin: 0 -12px; }
+    .spacer { flex: 1; }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -52,6 +53,24 @@ export class FilterChips {
   readonly solo = output<string>();
   /** true : tout afficher ; false : tout masquer */
   readonly all = output<boolean>();
+  /** dépliés (toutes les puces) ou repliés sur deux lignes */
+  protected readonly open = signal(false);
+  /** repliés, des puces sont cachées : on propose « Voir tout » */
+  protected readonly overflows = signal(false);
+  private readonly set = viewChild.required('set', { read: ElementRef });
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const el = this.set().nativeElement as HTMLElement;
+      const check = (): void => { if (!this.open()) this.overflows.set(el.scrollHeight > el.clientHeight + 1); };
+      const ro = new ResizeObserver(check);
+      ro.observe(el);
+      destroyRef.onDestroy(() => ro.disconnect());
+      check();
+    });
+  }
+
   protected readonly anyOn = computed(() => this.chips().some((c) => this.selected().has(c.key)));
   protected readonly value = computed(() => this.chips().map((c) => c.key).filter((k) => this.selected().has(k)));
 

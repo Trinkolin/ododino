@@ -40,7 +40,7 @@ import { Chip, FilterChips } from './filter-chips';
   `,
   styles: `
     :host { display: flex; flex-direction: column; height: 100%; }
-    .tools { display: flex; flex-direction: column; gap: 8px; padding: 8px 16px; }
+    .tools { display: flex; flex-direction: column; gap: 8px; padding: 8px 16px; flex: none; max-height: 55%; overflow-y: auto; }
     // les noms longs sont coupés par la liste Material : pas de défilement horizontal
     .vlist { overflow-x: hidden; }
     .vlist ::ng-deep .cdk-virtual-scroll-content-wrapper { right: 0; }
