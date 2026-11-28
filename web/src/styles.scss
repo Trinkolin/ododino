@@ -39,7 +39,12 @@ body {
 
 // ---------- Carte : éléments créés par Leaflet (hors composants) — forme seulement ----------
 .poi-marker { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #fff; }
-.z-far .is-minor { display: none; }
+// grappe de lieux proches (zoom < 14) : jetons M3, le nombre de lieux au centre
+.poi-cluster {
+  width: 100%; height: 100%; border-radius: 50%; display: grid; place-items: center; box-sizing: border-box;
+  background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); font: var(--mat-sys-label-large);
+  border: 3px solid var(--mat-sys-primary-container); box-shadow: var(--mat-sys-level2); cursor: pointer;
+}
 .is-selected { z-index: 2000 !important; }
 .route-pin { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: #0b7285; }
 .routing { cursor: crosshair; }
@@ -62,3 +67,6 @@ body {
 // Contrôles Leaflet (échelle, attributions) : hors de la zone couverte par le panneau (variables posées par MapView)
 .leaflet-left { left: var(--odo-left, 0); }
 .leaflet-bottom { bottom: var(--odo-bottom, 0); }
+// téléphone : pas d'échelle (place des attributions, qui tiennent alors sur une ligne)
+odo-map-view.compact .leaflet-control-scale { display: none; }
+.leaflet-control-attribution { font: var(--mat-sys-label-small); }

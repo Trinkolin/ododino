@@ -7,7 +7,6 @@
 
   <div class="stage" #stage>
     <odo-map-view class="map" />
-    <odo-legend class="legend" />
 
     <section class="pane" [class.closed]="state.layout() === 'medium' && !state.paneOpen()" [class.dragging]="drag() !== null"
       [style.height]="state.handset() ? sheetPx() + 'px' : null" [attr.aria-label]="title()">
@@ -17,7 +16,7 @@
           (pointercancel)="dragEnd($event)">
           <button type="button" class="grip" [attr.aria-label]="i18n.t('togglePanel')" [attr.aria-expanded]="state.sheet() !== 'peek'"
             (click)="$event.stopPropagation()" (keydown.enter)="cycle()" (keydown.space)="$event.preventDefault(); cycle()"></button>
-          @if (!state.selection()) { <h2 class="mat-title-large title">{{ title() }}</h2> }
+          @if (!state.selection()) { <h2 class="title">{{ title() }}</h2> }
         </div>
       }
 
@@ -25,8 +24,9 @@
         <odo-selection-card class="scroll" />
       }
       <div class="dests" [hidden]="!!state.selection()">
-        @if (!state.handset()) { <h2 class="mat-title-large title">{{ title() }}</h2> }
-        @if (!safetyOk()) {
+        @if (!state.handset()) { <h2 class="title">{{ title() }}</h2> }
+        <!-- avertissement de sécurité : sur « Découvrir », la destination d'arrivée, jusqu'à « J'ai compris » -->
+        @if (!safetyOk() && state.tab() === 'discover') {
           <mat-card appearance="filled" class="safety" role="note">
             <mat-card-content>
               <p>{{ i18n.t('safety') }} <strong>{{ i18n.t('emergency') }} <a href="tel:112">112</a></strong></p>

@@ -9,8 +9,9 @@ import type * as Leaflet from 'leaflet';
 import { I18nService } from '../i18n/i18n.service';
 import { MatIconModule } from '@angular/material/icon';
 import { CATS, MINOR, SAC } from './config';
-import { DataService } from './data.service';
+import { DataService, Poi } from './data.service';
 import { MapStateService, PEEK } from './map-state.service';
+import { Legend } from './legend';
 import { RouteService } from './route.service';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { OfflineService } from '../offline/offline.service';
@@ -19,6 +20,8 @@ import { packBasemap, packTileLayer } from '../offline/pack';
 type LeafletNS = typeof Leaflet;
 type Base = 'topo' | 'osm' | 'sat' | 'offline';
 type Overlay = 'trails' | 'pois' | 'relief' | 'wmt';
+/** zoom à partir duquel chaque lieu est montré seul, et taille des cases de regroupement (px) */
+const CLUSTER_UNTIL = 14, CELL = 72;
 
 /**
  * Carte Leaflet : fonds, relief, sentiers, chemins, lieux, position GPS. Créée seulement dans le navigateur
@@ -26,11 +29,12 @@ type Overlay = 'trails' | 'pois' | 'relief' | 'wmt';
  */
 @Component({
   selector: 'odo-map-view',
-  imports: [MatButtonModule, MatTooltipModule, MatIconModule, MatMenuModule, MatDividerModule],
+  imports: [MatButtonModule, MatTooltipModule, MatIconModule, MatMenuModule, MatDividerModule, Legend],
   template: `
     <div #host class="leaflet-host" [attr.aria-label]="i18n.t('map')"></div>
     <!-- Boutons flottants M3 (petits FAB) : calques, position, cadrage ; zoom à part (inutile au doigt) -->
     <div class="tools">
+      <odo-legend />
       <button mat-mini-fab [matMenuTriggerFor]="layersMenu" [matTooltip]="i18n.t('mapLayers')" matTooltipPosition="left"
         [attr.aria-label]="i18n.t('mapLayers')"><mat-icon svgIcon="layers"></mat-icon></button>
       <button mat-mini-fab [class.on]="gpsOn()" (click)="toggleGps()"
@@ -75,7 +79,7 @@ type Overlay = 'trails' | 'pois' | 'relief' | 'wmt';
     .menu-h { padding: 8px 16px; color: var(--mat-sys-on-surface-variant); }
   `,
   // contrôles Leaflet (échelle, attributions) décalés hors du panneau qui couvre la carte
-  host: { '[style.--odo-left]': 'state.inset().left + "px"', '[style.--odo-bottom]': '(state.handset() ? PEEK : 0) + "px"' },
+  host: { '[class.compact]': 'state.handset()', '[style.--odo-left]': 'state.inset().left + "px"', '[style.--odo-bottom]': '(state.handset() ? PEEK : 0) + "px"' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MapView {
@@ -159,6 +163,8 @@ export class MapView {
     };
     map.on('zoomend', zoomClass); zoomClass();
     map.on('zoomend', () => this.syncPaths());
+    map.on('zoomend', () => { if (this.data.pois().length) this.syncPoiVisibility(); });
+    map.attributionControl.setPrefix(false);
     // clic sur la carte : une étape quand l'onglet « Itinéraire » est ouvert, sinon on désélectionne
     map.on('click', (e) => { if (this.state.tab() === 'route') this.route.add(e.latlng.lat, e.latlng.lng); else this.state.clear(); });
     this.routeLayer = L.layerGroup().addTo(map);
@@ -191,7 +197,7 @@ export class MapView {
     if (!this._bases) {
       const L = this.L;
       this._bases = {
-        topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: '© OpenStreetMap, SRTM | © OpenTopoMap (CC-BY-SA)' }),
+        topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: '© OpenStreetMap · SRTM · © OpenTopoMap (CC BY-SA)' }),
         osm: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }),
         sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: '© Esri' }),
       };
@@ -348,12 +354,33 @@ export class MapView {
     }
     this.syncPoiVisibility();
   }
+  /**
+   * Lieux affichés : un par un à partir du zoom 14 ; en dessous, les lieux proches (même case de 72 px à l'écran)
+   * sont regroupés en une grappe numérotée qu'on touche pour zoomer. Les lieux à fiche (★) et le lieu choisi
+   * restent toujours visibles seuls.
+   */
   private syncPoiVisibility(): void {
+    const L = this.L, map = this.map, z = map.getZoom();
     this.groups.pois.clearLayers();
     const sel = this.state.selection();
+    const cells = new Map<string, Poi[]>();
     for (const x of this.data.pois()) {
+      const selected = sel?.kind === 'poi' && sel.item.id === x.id;
       // le lieu sélectionné reste visible même si sa catégorie est masquée
-      if (this.state.cats().has(x.cat) || (sel?.kind === 'poi' && sel.item.id === x.id)) this.groups.pois.addLayer(this.markers.get(x.id)!);
+      if (!this.state.cats().has(x.cat) && !selected) continue;
+      if (z >= CLUSTER_UNTIL || x.star || selected) { this.groups.pois.addLayer(this.markers.get(x.id)!); continue; }
+      const pt = map.project([x.lat, x.lon], z), key = `${Math.floor(pt.x / CELL)}:${Math.floor(pt.y / CELL)}`;
+      cells.set(key, [...(cells.get(key) ?? []), x]);
+    }
+    for (const group of cells.values()) {
+      if (group.length === 1) { this.groups.pois.addLayer(this.markers.get(group[0].id)!); continue; }
+      const bounds = L.latLngBounds(group.map((x) => [x.lat, x.lon] as [number, number]));
+      const n = group.length, size = n < 10 ? 34 : n < 50 ? 40 : 46;
+      const icon = L.divIcon({ className: '', iconSize: [size, size], iconAnchor: [size / 2, size / 2],
+        html: `<div class="poi-cluster">${n}</div>` });
+      const m = L.marker(bounds.getCenter(), { icon, title: this.i18n.t('zoomIn'), keyboard: true });
+      m.on('click', () => map.fitBounds(bounds, { ...this.padding(48), maxZoom: CLUSTER_UNTIL }));
+      this.groups.pois.addLayer(m);
     }
     this.markSelected();
   }

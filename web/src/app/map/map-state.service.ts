@@ -17,7 +17,7 @@ export type Sheet = 'peek' | 'half' | 'full';
 export const PANE = 360;
 export const PEEK = 72;
 /** Hauteur visible du panneau glissant dans une zone de hauteur h */
-export const sheetHeight = (s: Sheet, h: number): number => (s === 'full' ? h : s === 'half' ? Math.round(h * 0.5) : Math.min(PEEK, h));
+export const sheetHeight = (s: Sheet, h: number): number => (s === 'full' ? h : s === 'half' ? Math.round(h * 0.55) : Math.min(PEEK, h));
 export type Selection = { kind: 'poi'; item: Poi } | { kind: 'trail'; item: Trail } | null;
 
 /** Ce que la carte sait faire pour le reste de l'app (fourni par MapView une fois Leaflet prêt). */

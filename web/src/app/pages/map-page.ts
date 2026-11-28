@@ -10,7 +10,6 @@ import { MatDividerModule } from '@angular/material/divider';
 import { I18nService } from '../i18n/i18n.service';
 import { MatIconModule } from '@angular/material/icon';
 import { DataService } from '../map/data.service';
-import { Legend } from '../map/legend';
 import { MapStateService, PEEK, Sheet, sheetHeight } from '../map/map-state.service';
 import { DESTINATIONS, Nav } from '../map/nav';
 import { MapView } from '../map/map-view';
@@ -28,7 +27,7 @@ import { RouteService } from '../map/route.service';
  */
 @Component({
   selector: 'odo-map-page',
-  imports: [MatButtonModule, MatCardModule, MatDividerModule, RouterLink, MatIconModule, Nav, MapView, Legend, SelectionCard, DiscoverTab, PoisTab, TrailsTab, RouteTab, OfflineTab],
+  imports: [MatButtonModule, MatCardModule, MatDividerModule, RouterLink, MatIconModule, Nav, MapView, SelectionCard, DiscoverTab, PoisTab, TrailsTab, RouteTab, OfflineTab],
   templateUrl: './map-page.html',
   styleUrl: './map-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

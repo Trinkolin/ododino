@@ -18,7 +18,7 @@ import { Chip, FilterChips } from './filter-chips';
   selector: 'odo-trails-tab',
   imports: [ScrollingModule, MatListModule, MatDividerModule, MatFormFieldModule, MatInputModule, MatSlideToggleModule, FilterChips, MatIconModule],
   template: `
-    <div class="tools odo-stack">
+    <div class="tools">
       <mat-form-field appearance="fill" subscriptSizing="dynamic" class="odo-search">
         <mat-icon matIconPrefix svgIcon="search"></mat-icon>
         <input matInput type="search" [placeholder]="i18n.t('searchTrail')" [attr.aria-label]="i18n.t('searchTrail')" [value]="q()" (input)="q.set($any($event.target).value)" autocomplete="off" />
@@ -42,7 +42,10 @@ import { Chip, FilterChips } from './filter-chips';
   `,
   styles: `
     :host { display: flex; flex-direction: column; height: 100%; }
-    .tools { padding: 16px 16px 8px; }
+    .tools { display: flex; flex-direction: column; gap: 8px; padding: 8px 16px; }
+    // les noms longs sont coupés par la liste Material : pas de défilement horizontal
+    .vlist { overflow-x: hidden; }
+    .vlist ::ng-deep .cdk-virtual-scroll-content-wrapper { right: 0; }
     .vlist { flex: 1; }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

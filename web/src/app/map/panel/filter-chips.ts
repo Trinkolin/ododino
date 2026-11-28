@@ -2,36 +2,39 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output } f
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipListboxChange, MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { I18nService } from '../../i18n/i18n.service';
 
 export interface Chip { key: string; label: string; color: string; count: number; }
 
 /**
- * Filtres (puces de filtre M3 à choix multiples) sur une rangée qu'on fait défiler, avec « Tout masquer / Tout afficher ».
+ * Filtres (puces de filtre M3 à choix multiples) sur une ligne qu'on fait défiler, suivie de « Tout masquer / Tout afficher ».
  * Double-clic sur un filtre : lui seul. La pastille porte la couleur de la catégorie ou du réseau.
  */
 @Component({
   selector: 'odo-filter-chips',
-  imports: [MatChipsModule, MatButtonModule, MatIconModule],
+  imports: [MatChipsModule, MatButtonModule, MatIconModule, MatTooltipModule],
   template: `
-    <div class="head">
-      <span class="mat-title-small">{{ i18n.t('filters') }} ({{ value().length }}/{{ chips().length }})</span>
-      <button mat-button (click)="all.emit(!anyOn())">{{ i18n.t(anyOn() ? 'hideAll' : 'showAll') }}</button>
+    <div class="line">
+      <mat-chip-listbox multiple class="row" [attr.aria-label]="label()" [value]="value()" (change)="change($event)">
+        @for (c of chips(); track c.key) {
+          <mat-chip-option [value]="c.key" (dblclick)="solo.emit(c.key)">
+            <mat-icon matChipAvatar svgIcon="circle" [style.color]="c.color"></mat-icon>
+            {{ c.label }} ({{ c.count }})
+          </mat-chip-option>
+        }
+      </mat-chip-listbox>
+      <button mat-icon-button (click)="all.emit(!anyOn())" [matTooltip]="i18n.t(anyOn() ? 'hideAll' : 'showAll')"
+        [attr.aria-label]="i18n.t(anyOn() ? 'hideAll' : 'showAll')">
+        <mat-icon [svgIcon]="anyOn() ? 'visibility_off' : 'visibility'"></mat-icon></button>
     </div>
-    <mat-chip-listbox multiple class="row" [attr.aria-label]="label()" [value]="value()" (change)="change($event)">
-      @for (c of chips(); track c.key) {
-        <mat-chip-option [value]="c.key" (dblclick)="solo.emit(c.key)">
-          <mat-icon matChipAvatar svgIcon="circle" [style.color]="c.color"></mat-icon>
-          {{ c.label }} ({{ c.count }})
-        </mat-chip-option>
-      }
-    </mat-chip-listbox>
   `,
-  // rangée de puces qu'on fait défiler (puces de filtre M3) plutôt qu'un bloc sur plusieurs lignes
+  // une seule ligne : puces de filtre M3 qu'on fait défiler, puis « Tout masquer / Tout afficher »
   styles: `
     :host { display: block; }
-    .head { display: flex; align-items: center; justify-content: space-between; }
-    .row ::ng-deep .mdc-evolution-chip-set__chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+    .line { display: flex; align-items: center; gap: 4px; }
+    .row { flex: 1; min-width: 0; }
+    .row ::ng-deep .mdc-evolution-chip-set__chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
