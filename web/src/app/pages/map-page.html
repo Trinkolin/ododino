@@ -40,7 +40,11 @@
         @for (d of dests; track d.key) {
           <div class="dest" [class.scroll]="d.key !== 'pois' && d.key !== 'trails'" [hidden]="state.tab() !== d.key">
             @switch (d.key) {
-              @case ('discover') { <odo-discover-tab /> }
+              @case ('discover') {
+                <odo-discover-tab />
+                <!-- téléphone : les crédits défilent avec « Découvrir » au lieu de prendre une place fixe -->
+                @if (state.handset()) { <mat-divider></mat-divider><ng-container [ngTemplateOutlet]="credits" /> }
+              }
               @case ('pois') { <odo-pois-tab /> }
               @case ('trails') { <odo-trails-tab /> }
               @case ('route') { <odo-route-tab /> }
@@ -49,13 +53,16 @@
           </div>
         }
       </div>
-      <!-- téléphone : crédits et « À propos » seulement sous « Découvrir » (la carte garde ses attributions) -->
-      <mat-divider [hidden]="state.handset() && (state.tab() !== 'discover' || !!state.selection())"></mat-divider>
-      <footer class="foot mat-body-small" [hidden]="state.handset() && (state.tab() !== 'discover' || !!state.selection())">
-        {{ i18n.t('dataBy') }} <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">{{ i18n.t('contributors') }}</a> (ODbL)
-        @if (updated()) { · {{ i18n.t('updated') }} {{ updated() }} }<br />
-        <a [routerLink]="['/', i18n.lang(), 'about']">{{ i18n.t('about') }}</a> · <a href="tel:112">SOS 112</a>
-      </footer>
+      <!-- ordinateur et tablette : crédits et « À propos » en bas du panneau ; téléphone : à la fin de « Découvrir »
+           (la carte garde ses attributions) -->
+      @if (!state.handset()) { <mat-divider></mat-divider><ng-container [ngTemplateOutlet]="credits" /> }
+      <ng-template #credits>
+        <footer class="foot mat-body-small">
+          {{ i18n.t('dataBy') }} <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">{{ i18n.t('contributors') }}</a> (ODbL)
+          @if (updated()) { · {{ i18n.t('updated') }} {{ updated() }} }<br />
+          <a [routerLink]="['/', i18n.lang(), 'about']">{{ i18n.t('about') }}</a> · <a href="tel:112">SOS 112</a>
+        </footer>
+      </ng-template>
     </section>
   </div>
 

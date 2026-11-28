@@ -7,7 +7,7 @@ import { MatInputModule } from '@angular/material/input';
 import { I18nService } from '../../i18n/i18n.service';
 import { MatIconModule } from '@angular/material/icon';
 import { CATS, Cat, norm } from '../config';
-import { DataService, Poi } from '../data.service';
+import { DataService, Place, Poi } from '../data.service';
 import { FavoritesService } from '../favorites.service';
 import { MapStateService } from '../map-state.service';
 import { Chip, FilterChips } from './filter-chips';
@@ -28,15 +28,20 @@ import { Chip, FilterChips } from './filter-chips';
     <mat-divider></mat-divider>
     <cdk-virtual-scroll-viewport [itemSize]="ITEM" class="vlist">
       <mat-action-list>
-        <button mat-list-item *cdkVirtualFor="let x of list(); trackBy: trackId" [activated]="state.selectedId() === x.id"
-          (click)="state.selectPoi(x)">
-          <mat-icon matListItemIcon svgIcon="location_on" [style.color]="CATS[x.cat].color"></mat-icon>
-          <span matListItemTitle>{{ state.poiTitle(x.p) }}@if (x.star) { ★ }@if (favs.has(x.id)) { ♥ }</span>
-          <span matListItemLine>{{ sub(x) }}</span>
+        <!-- villages d'abord (on se repère par eux) : les toucher centre la carte dessus -->
+        <button mat-list-item *cdkVirtualFor="let r of rows(); trackBy: trackId" [activated]="state.selectedId() === r.id"
+          (click)="r.kind === 'place' ? goTo(r.item) : state.selectPoi(r.item)">
+          <!-- un seul élément par bloc : chacun va dans sa place de la ligne Material (icône, titre, détail) -->
+          @if (r.kind === 'place') { <mat-icon matListItemIcon svgIcon="home_pin"></mat-icon> }
+          @else { <mat-icon matListItemIcon svgIcon="location_on" [style.color]="CATS[r.item.cat].color"></mat-icon> }
+          @if (r.kind === 'place') { <span matListItemTitle>{{ state.placeTitle(r.item.p) }}</span> }
+          @else { <span matListItemTitle>{{ state.poiTitle(r.item.p) }}@if (r.item.star) { ★ }@if (favs.has(r.item.id)) { ♥ }</span> }
+          @if (r.kind === 'place') { <span matListItemLine>{{ i18n.t('village') }}</span> }
+          @else { <span matListItemLine>{{ sub(r.item) }}</span> }
         </button>
       </mat-action-list>
     </cdk-virtual-scroll-viewport>
-    @if (!list().length && data.loaded()) { <p class="mat-body-medium tools">{{ i18n.t('noResult') }}</p> }
+    @if (!rows().length && data.loaded()) { <p class="mat-body-medium tools">{{ i18n.t('noResult') }}</p> }
   `,
   styles: `
     :host { display: flex; flex-direction: column; height: 100%; }
@@ -79,16 +84,34 @@ export class PoisTab {
     const q = norm(this.q()), l = this.i18n.lang();
     return this.data.pois()
       .filter((x) => this.state.cats().has(x.cat) && (!q || norm([this.state.poiTitle(x.p), x.p['name'], x.p['name:sl'], x.p['name:it'],
-        x.p['description'], this.i18n.cat(x.cat)].join(' ')).includes(q)))
+        x.p['description'], this.i18n.cat(x.cat), this.state.poiKind(x), x.near?.['name'], x.near?.['name:sl'], x.near?.['name:it']].join(' ')).includes(q)))
       .map((x) => ({ x, title: this.state.poiTitle(x.p) }))
       .sort((a, b) => (+b.x.star - +a.x.star) || (a.x.p['name'] ? 0 : 1) - (b.x.p['name'] ? 0 : 1) || a.title.localeCompare(b.title, l))
       .map((e) => e.x);
   });
 
+  /** Villages dont le nom correspond à la recherche (2 lettres au moins), les plus courts d'abord */
+  protected readonly villages = computed(() => {
+    const q = norm(this.q()).trim();
+    if (q.length < 2) return [];
+    return this.data.places().filter((v) => norm([v.p['name'], v.p['name:sl'], v.p['name:it']].join(' ')).includes(q))
+      .sort((a, b) => a.p['name'].length - b.p['name'].length).slice(0, 5);
+  });
+  protected readonly rows = computed(() => [
+    ...this.villages().map((item) => ({ kind: 'place' as const, id: item.id, item })),
+    ...this.list().map((item) => ({ kind: 'poi' as const, id: item.id, item })),
+  ]);
+  /** Village choisi : la carte se centre dessus (sur téléphone, le panneau se ferme pour la montrer) */
+  protected goTo(v: Place): void {
+    this.state.clear();
+    if (this.state.handset()) this.state.showPanel(false);
+    this.state.map?.flyTo(v.lat, v.lon, 15);
+  }
+
   protected sub(x: Poi): string {
     const title = this.state.poiTitle(x.p);
     const other = [x.p['name'], x.p['name:sl'], x.p['name:it']].find((n) => n && n !== title);
-    return [this.i18n.cat(x.cat, true), x.p['ele'] && `${Math.round(+x.p['ele'])} m`, other].filter(Boolean).join(' · ');
+    return [this.state.poiKind(x), x.p['ele'] && `${Math.round(+x.p['ele'])} m`, other, this.state.nearText(x)].filter(Boolean).join(' · ');
   }
   protected trackId = (_: number, x: { id: string }) => x.id;
 

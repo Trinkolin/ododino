@@ -21,8 +21,9 @@ import { packBasemap, packTileLayer } from '../offline/pack';
 type LeafletNS = typeof Leaflet;
 type Base = 'topo' | 'osm' | 'sat' | 'offline';
 type Overlay = 'trails' | 'pois' | 'relief' | 'wmt';
-/** zoom à partir duquel chaque lieu est montré seul, et taille des cases de regroupement (px) */
-const CLUSTER_UNTIL = 14, CELL = 72;
+/** zoom à partir duquel chaque lieu est montré seul, et taille des cases de regroupement (px) : plus grandes
+ *  quand on voit toute la zone, pour ne pas couvrir le relief de grappes */
+const CLUSTER_UNTIL = 14, cell = (z: number): number => (z < 13 ? 110 : 80);
 
 /**
  * Carte Leaflet : fonds, relief, sentiers, chemins, lieux, position GPS. Créée seulement dans le navigateur
@@ -144,13 +145,23 @@ export class MapView {
     effect(() => { if (this.ready() && this.data.paths()) untracked(() => this.drawPaths()); });
     effect(() => { if (this.ready() && this.data.trails().length) untracked(() => this.drawTrails()); });
     effect(() => { if (this.ready() && this.data.pois().length) untracked(() => this.drawPois()); });
-    effect(() => { this.state.nets(); if (this.ready()) untracked(() => this.syncTrailVisibility()); });
+    effect(() => { this.state.nets(); this.state.levels(); if (this.ready()) untracked(() => this.syncTrailVisibility()); });
     // la carte suit la destination : sans les lieux sur « Sentiers », sentiers atténués sur « Lieux »,
     // seulement les lieux et sentiers des fiches et des favoris sur « Découvrir »
     effect(() => { this.state.cats(); this.state.mapFocus(); this.data.featured(); this.favs.ids(); if (this.ready()) untracked(() => this.syncPoiVisibility()); });
     effect(() => { this.state.colorBy(); this.state.selection(); this.state.mapFocus(); this.data.featured(); this.favs.ids(); if (this.ready()) untracked(() => this.styleTrails()); });
     effect(() => { this.state.selection(); if (this.ready()) untracked(() => { this.markSelected(); this.state.map?.showPoint(null); }); });
     effect(() => { this.state.showPaths(); if (this.ready()) untracked(() => this.syncPaths()); });
+    // le panneau couvre plus ou moins la carte (tiroir du téléphone, panneau de la tablette) : on décale la carte
+    // de la moitié de la différence, pour que ce qu'on regardait reste au centre de la partie visible
+    let shown = { left: 0, bottom: 0 };
+    effect(() => {
+      const now = this.state.inset();
+      if (!this.ready()) { shown = now; return; }
+      const dx = (now.left - shown.left) / 2, dy = (now.bottom - shown.bottom) / 2;
+      shown = now;
+      if ((dx || dy) && !untracked(() => this.state.selection())) this.map.panBy([-dx, dy], { duration: 0.25 });
+    });
     // traceur : tracé, épingles ; curseur en croix quand l'onglet « Itinéraire » est ouvert
     effect(() => { this.route.coords(); this.route.pins(); this.route.gaps(); this.i18n.lang(); if (this.ready()) untracked(() => this.drawRoute()); });
     effect(() => { const on = this.state.tab() === 'route'; if (this.ready()) this.map.getContainer().classList.toggle('routing', on); });
@@ -339,7 +350,7 @@ export class MapView {
     this.groups.trails.clearLayers();
     // les sentiers locaux d'abord, les grands itinéraires par-dessus
     for (const tr of [...this.data.trails()].reverse()) {
-      if (this.state.nets().has(tr.net)) this.groups.trails.addLayer(this.trailLines.get(tr.id)!.group);
+      if (this.state.nets().has(tr.net) && this.state.levels().has(tr.level)) this.groups.trails.addLayer(this.trailLines.get(tr.id)!.group);
     }
   }
   private styleTrails(): void {
@@ -374,7 +385,7 @@ export class MapView {
     this.syncPoiVisibility();
   }
   /**
-   * Lieux affichés : un par un à partir du zoom 14 ; en dessous, les lieux proches (même case de 72 px à l'écran)
+   * Lieux affichés : un par un à partir du zoom 14 ; en dessous, les lieux proches (même case de 80 à 110 px à l'écran)
    * sont regroupés en une grappe numérotée qu'on touche pour zoomer. Les lieux à fiche (★) et le lieu choisi
    * restent toujours visibles seuls.
    */
@@ -389,7 +400,7 @@ export class MapView {
       const focus = this.state.mapFocus();
       if ((!this.state.cats().has(x.cat) || focus === 'trails' || (focus === 'discover' && !this.inDiscover(x.id))) && !selected) continue;
       if (z >= CLUSTER_UNTIL || x.star || selected) { this.groups.pois.addLayer(this.markers.get(x.id)!); continue; }
-      const pt = map.project([x.lat, x.lon], z), key = `${Math.floor(pt.x / CELL)}:${Math.floor(pt.y / CELL)}`;
+      const pt = map.project([x.lat, x.lon], z), c = cell(z), key = `${Math.floor(pt.x / c)}:${Math.floor(pt.y / c)}`;
       cells.set(key, [...(cells.get(key) ?? []), x]);
     }
     for (const group of cells.values()) {

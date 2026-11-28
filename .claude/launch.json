@@ -39,6 +39,17 @@
         "web/dist/pages-root"
       ],
       "port": 8768
+    },
+    {
+      "name": "ododino-angular-alt",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "tools/serve.py",
+        "8769",
+        "web/dist/ododino/browser"
+      ],
+      "port": 8769,
+      "autoPort": false
     }
   ]
 }

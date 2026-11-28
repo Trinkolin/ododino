@@ -4,7 +4,7 @@ import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, PLATFORM_ID, afterNextRender, computed, effect, inject, signal, untracked,
   viewChild,
 } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
+import { NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { MatDividerModule } from '@angular/material/divider';
 import { I18nService } from '../i18n/i18n.service';
@@ -28,7 +28,7 @@ import { RouteService } from '../map/route.service';
  */
 @Component({
   selector: 'odo-map-page',
-  imports: [MatButtonModule, MatCardModule, MatDividerModule, RouterLink, MatIconModule, Nav, MapView, SelectionCard, DiscoverTab, PoisTab, TrailsTab, RouteTab, OfflineTab],
+  imports: [NgTemplateOutlet, MatButtonModule, MatCardModule, MatDividerModule, RouterLink, MatIconModule, Nav, MapView, SelectionCard, DiscoverTab, PoisTab, TrailsTab, RouteTab, OfflineTab],
   templateUrl: './map-page.html',
   styleUrl: './map-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,5 +1,5 @@
 <div class="odo-stack">
-  <h2 class="mat-title-medium">{{ i18n.t('favTitle') }}</h2>
+  <h2 class="odo-title">{{ i18n.t('favTitle') }}</h2>
   @if (favItems().length) {
     <mat-action-list>
       @for (f of favItems(); track f.id) {
@@ -14,7 +14,7 @@
     <p class="mat-body-medium">{{ i18n.t('favEmpty') }}</p>
   }
 
-  <h2 class="mat-title-medium">{{ i18n.t('cardsTitle') }}</h2>
+  <h2 class="odo-title">{{ i18n.t('cardsTitle') }}</h2>
   <p class="mat-body-medium">{{ i18n.t('discoverLead') }}</p>
   @for (c of cards(); track c.slug) {
     <!-- toute la carte ouvre la fiche ; « Sur la carte » reste un bouton à part -->

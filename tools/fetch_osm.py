@@ -64,6 +64,15 @@ way(r.r)["sac_scale"];
 out tags;
 """
 
+# Villages et hameaux : recherche par localité et « près de … » pour situer chaque lieu
+Q_PLACES = f"""[out:json][timeout:120];{AREA}
+(
+  node["place"~"^(town|village|hamlet)$"]["name"](area.a);
+  node["place"~"^(town|village)$"]["name"](area.c);
+);
+out;
+"""
+
 Q_PATHS = f"""[out:json][timeout:180];{AREA}
 way["highway"~"^(path|footway|track|bridleway|steps)$"](area.a);
 out geom;
@@ -222,6 +231,19 @@ def build_paths(data):
     return feats
 
 
+def build_places(data):
+    feats = []
+    for e in data["elements"]:
+        t = e.get("tags", {})
+        if e["type"] != "node" or not t.get("name"):
+            continue
+        props = {k: t[k] for k in ("name", "name:it", "name:sl", "place") if k in t}
+        props["osm"] = f"node/{e['id']}"
+        feats.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [r5(e["lon"]), r5(e["lat"])]},
+                      "properties": props})
+    return feats
+
+
 def build_boundary(data):
     feats = []
     for e in data["elements"]:
@@ -241,7 +263,8 @@ def save(name, feats):
 
 
 DATASETS = [("boundary", Q_BOUNDARY, build_boundary), ("pois", Q_POIS, build_pois),
-            ("trails", Q_ROUTES, build_routes), ("paths", Q_PATHS, build_paths)]
+            ("trails", Q_ROUTES, build_routes), ("paths", Q_PATHS, build_paths),
+            ("places", Q_PLACES, build_places)]
 
 
 def main():

@@ -59,7 +59,8 @@ export class SelectionCard {
   protected head(s: NonNullable<Selection>): { color: string; title: string; sub: string } {
     if (s.kind === 'poi') {
       const alt = this.poiAlt(s.item);
-      return { color: CATS[s.item.cat].color, title: this.state.poiTitle(s.item.p), sub: this.i18n.cat(s.item.cat, true) + (alt ? ` · ${alt}` : '') };
+      return { color: CATS[s.item.cat].color, title: this.state.poiTitle(s.item.p),
+        sub: [this.state.poiKind(s.item), alt, this.state.nearText(s.item)].filter(Boolean).join(' · ') };
     }
     return { color: this.state.trailColor(s.item), title: this.state.trailTitle(s.item.p), sub: this.trailMetrics(s.item) };
   }
@@ -112,8 +113,9 @@ export class SelectionCard {
   // ---------- Sentier ----------
   protected trailMetrics(x: Trail): string {
     const st = x.p['stats'];
-    return [`${this.i18n.num(st ? st.km : x.km, 1)} km`, st && `+${st.gain} m / −${st.loss} m`, st && hm(st.minutes),
-      this.state.diffText(x.p)].filter(Boolean).join(' · ');
+    // en-tête : l'essentiel en une ligne ; le détail (descente, cotation, SAC) est juste en dessous
+    return [`${this.i18n.num(st ? st.km : x.km, 1)} km`, st && `+${this.i18n.num(st.gain)} m`, st && hm(st.minutes),
+      this.state.levelWord(x.level)].filter(Boolean).join(' · ');
   }
 
   /** « + Itinéraire » : le lieu devient une étape du traceur (recalée sur le chemin le plus proche). */

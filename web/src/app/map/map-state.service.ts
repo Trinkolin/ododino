@@ -2,12 +2,14 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { map } from 'rxjs';
-import { CATS, Cat, HIDDEN_BY_DEFAULT, NETS, Net, DIFF } from './config';
+import { CATS, Cat, HIDDEN_BY_DEFAULT, NETS, Net, DIFF, Diff, diffLevel } from './config';
 import { DataService, Poi, Props, Trail } from './data.service';
 import { I18nService } from '../i18n/i18n.service';
 
 const COMPACT = '(max-width: 599.98px)', MEDIUM = '(max-width: 839.98px)';
 
+/** Ordre de la liste des sentiers : réseau puis numéro (par défaut), durée, longueur, dénivelé positif */
+export type TrailSort = 'default' | 'time' | 'length' | 'gain';
 export type Tab = 'discover' | 'pois' | 'trails' | 'route' | 'offline';
 /** Classes de fenêtre Material 3 : téléphone (< 600 px), tablette (< 840 px), ordinateur */
 export type Layout = 'compact' | 'medium' | 'expanded';
@@ -45,6 +47,9 @@ export class MapStateService {
   readonly selection = signal<Selection>(null);
   readonly cats = signal<ReadonlySet<Cat>>(new Set((Object.keys(CATS) as Cat[]).filter((k) => !HIDDEN_BY_DEFAULT.includes(k))));
   readonly nets = signal<ReadonlySet<Net>>(new Set(Object.keys(NETS) as Net[]));
+  /** Sentiers : niveaux de difficulté affichés (liste et carte) et ordre de la liste */
+  readonly levels = signal<ReadonlySet<Diff>>(new Set(Object.keys(DIFF) as Diff[]));
+  readonly trailSort = signal<TrailSort>('default');
   readonly colorBy = signal<'diff' | 'net'>('diff');
   readonly showPaths = signal(true);
   map: MapApi | null = null;
@@ -74,6 +79,24 @@ export class MapStateService {
     const l = this.i18n.lang();
     return p[`name:${l}`] || p['name'] || p['name:it'] || p['name:sl'] || this.i18n.cat(p['cat'], true);
   }
+  /** Village : nom slovène en slovène, sinon le nom OSM (souvent bilingue, comme sur les panneaux) */
+  placeTitle(p: Props): string {
+    return (this.i18n.lang() === 'sl' && p['name:sl']) || p['name'];
+  }
+  /** Type d'un lieu au singulier, plus précis que la catégorie pour l'eau : cascade, source, fontaine */
+  poiKind(x: Poi): string {
+    const p = x.p;
+    if (x.cat === 'water' || x.cat === 'drinking') {
+      const k = p['waterway'] === 'waterfall' || p['natural'] === 'waterfall' ? 'waterfall'
+        : p['natural'] === 'spring' ? 'spring' : p['amenity'] === 'fountain' ? 'fountain' : '';
+      if (k) return this.i18n.t('kind_' + k);
+    }
+    return this.i18n.cat(x.cat, true);
+  }
+  /** « près de Klenje » : le village le plus proche */
+  nearText(x: Poi): string {
+    return x.near ? this.i18n.t('nearPlace').replace('{x}', this.placeTitle(x.near)) : '';
+  }
   trailTitle(p: Props): string {
     const n = p[`name:${this.i18n.lang()}`] || p['name'];
     if (n) return n;
@@ -82,12 +105,15 @@ export class MapStateService {
     if (p['from'] && p['to']) return `${p['from']} – ${p['to']}`;
     return p['ref'] || this.i18n.t('unnamed');
   }
-  /** Difficulté en clair : cotation CAI, sinon estimation SAC clairement présentée comme telle. */
+  /** Difficulté en clair : cotation CAI, sinon le niveau en mots suivi de l'estimation SAC, présentée comme telle. */
   diffText(p: Props): string {
     const cai = this.i18n.raw(`cai.${p['cai_scale']}`);
-    return (typeof cai === 'string' && cai) || p['cai_scale']
-      || (p['sac_max'] ? this.i18n.t('sacEst').replace('{x}', p['sac_max']) : this.i18n.t('notRated'));
+    if ((typeof cai === 'string' && cai) || p['cai_scale']) return (typeof cai === 'string' && cai) || p['cai_scale'];
+    if (!p['sac_max']) return this.i18n.t('notRated');
+    return `${this.levelWord(diffLevel(p))} – ${this.i18n.t('sacEst').replace('{x}', p['sac_max'])}`;
   }
+  /** Niveau en un mot (« Facile », « Expérimentés », « Alpin », « Non coté ») : la légende sans ses codes entre parenthèses */
+  levelWord(level: Diff): string { return this.i18n.t('diff_' + level).replace(/\s*\(.*\)\s*$/, ''); }
 
   // ---------- Sélection ----------
   readonly selectedId = computed(() => this.selection()?.item.id ?? null);

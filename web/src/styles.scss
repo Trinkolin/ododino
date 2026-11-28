@@ -36,6 +36,14 @@ body {
 @include mat.typography-hierarchy(mat.define-theme((
   typography: (plain-family: (Inter, system-ui, sans-serif), brand-family: (Fraunces, Georgia, serif)),
 )));
+// Titres du texte (fiches, À propos) : la hiérarchie Material donne aux h2 la taille « display » (45 px), plus
+// grande que le titre de la page (h1 en headline-large, 32 px) ; on les ramène sous le h1. Seulement les titres sans
+// classe (texte Markdown des fiches, page À propos) : ceux de l'interface ont leur classe typographique.
+.mat-typography {
+  h2:not([class]) { font: var(--mat-sys-headline-small); margin: 32px 0 8px; }
+  h3:not([class]) { font: var(--mat-sys-title-large); margin: 24px 0 8px; }
+  h4:not([class]) { font: var(--mat-sys-title-medium); margin: 16px 0 8px; }
+}
 
 // ---------- Carte : éléments créés par Leaflet (hors composants) — forme seulement ----------
 .poi-marker { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #fff; }
@@ -46,8 +54,17 @@ body {
   border: 3px solid var(--mat-sys-primary-container); box-shadow: var(--mat-sys-level2); cursor: pointer;
 }
 .is-selected { z-index: 2000 !important; }
+// lieu choisi : agrandi et cerclé, pour le retrouver sur la carte
+.is-selected .poi-marker {
+  transform: scale(1.35); box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--mat-sys-on-surface), var(--mat-sys-level2);
+  transition: transform 150ms ease-out;
+}
 .route-pin { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: #0b7285; }
 .routing { cursor: crosshair; }
+
+// Titre de section (panneau, fiches) : taille « title-medium » M3, mais dans la police des titres (Fraunces) ;
+// Inter reste au texte courant et aux libellés (boutons, filtres, listes)
+.odo-title, .mat-typography .odo-title { font: var(--mat-sys-title-medium); font-family: var(--mat-sys-title-large-font); margin: 0; }
 
 // ---------- Mise en page commune : espacements seulement (l'apparence vient des composants Material) ----------
 .odo-stack { display: flex; flex-direction: column; gap: 16px; padding: 16px; }

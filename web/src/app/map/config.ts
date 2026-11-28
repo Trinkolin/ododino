@@ -13,8 +13,8 @@ export const CATS = {
   train: { color: '#1864ab', icon: '🚆' }, bus: { color: '#3b5bdb', icon: '🚌' },
   parking: { color: '#4263eb', icon: 'P' },
 } as const;
-/** Masquées au départ : nombreuses, utiles seulement pour préparer l'accès. */
-export const HIDDEN_BY_DEFAULT: Cat[] = ['parking', 'bus'];
+/** Masquées au départ : nombreuses, utiles seulement pour préparer l'accès (l'eau potable reste visible : sécurité). */
+export const HIDDEN_BY_DEFAULT: Cat[] = ['parking', 'bus', 'info'];
 /** Secondaires : masquées sur la carte quand on regarde toute la zone (zoom < 13). */
 export const MINOR: Cat[] = ['info', 'food', 'sleep', 'outdoor', 'drinking', 'shrine', 'saddle', 'bus', 'parking'];
 
@@ -48,7 +48,8 @@ export const lengthOf = (parts: number[][][]): number =>
  *  moment à la demande de l'auteur ; le code reste. Le remettre : true ici, et graph.json dans le pack (prepare.mjs). */
 export const ROUTE_PLANNER = false;
 
-export const hm = (min: number): string => `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`;
+/** « 9 h 00 », avec des espaces insécables : la durée ne se coupe pas en fin de ligne */
+export const hm = (min: number): string => `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`;
 export const noteUrl = (lat: number, lon: number): string =>
   `https://www.openstreetmap.org/note/new?lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}#map=17/${lat.toFixed(5)}/${lon.toFixed(5)}`;
 

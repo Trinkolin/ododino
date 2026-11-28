@@ -12,6 +12,11 @@ import { I18nService, Lang, isLang } from '../i18n/i18n.service';
   template: `<nav class="odo-stack" aria-label="Lingua · Jezik · Language · Sprache · Langue">
     <div class="odo-row">@for (l of i18n.langs; track l.code) { <a mat-stroked-button [routerLink]="['/', l.code]" [attr.hreflang]="l.code">{{ l.label }}</a> }</div>
   </nav>`,
+  // le choix des langues n'apparaît qu'après un délai : dans le navigateur, la redirection arrive avant et le visiteur
+  // ne le voit pas passer ; il reste dans la page pour les moteurs de recherche et les connexions lentes
+  styles: `nav { opacity: 0; animation: odo-appear 200ms ease-out 1.5s forwards; }
+    @keyframes odo-appear { to { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { nav { animation-duration: 0s; } }`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomeRedirect implements OnInit {

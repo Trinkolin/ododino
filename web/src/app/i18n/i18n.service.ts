@@ -46,6 +46,15 @@ export class I18nService {
     return Array.isArray(v) ? String(v[one ? 1 : 0]) : k;
   }
 
+  /** Texte avec un nombre, accordé selon les règles de la langue (« 1 sentier », « 2 sentiers », « 2 poti »…) :
+   *  la clé contient une forme par catégorie (one, two, few, other) ; « other » sert de repli. */
+  plural(key: string, n: number): string {
+    const forms = this.raw(key) as Record<string, string> | undefined;
+    const cat = new Intl.PluralRules(this.locale()).select(n);
+    const f = (forms && typeof forms === 'object' && (forms[cat] ?? forms['other'])) || key;
+    return f.replace('{n}', this.num(n));
+  }
+
   /** Nombre au format de la langue (1 645 m / 1.645 m). */
   num(v: number, digits = 0): string {
     return v.toLocaleString(this.locale(), { minimumFractionDigits: digits, maximumFractionDigits: digits });

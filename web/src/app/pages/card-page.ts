@@ -22,7 +22,7 @@ type Labels = (typeof LABELS)['it'];
   selector: 'odo-card-page',
   imports: [RouterLink, MatButtonModule, MatCardModule, MatListModule, MatIconModule, PackImg],
   templateUrl: './card-page.html',
-  styles: `:host { display: block; } .width { max-width: 760px; margin: 0 auto; }`,
+  styles: `:host { display: block; } .width { max-width: 760px; margin: 0 auto; } .photo { display: block; width: 100%; height: auto; }`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CardPage {
