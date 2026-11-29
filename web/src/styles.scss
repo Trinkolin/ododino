@@ -59,8 +59,13 @@ body {
   transform: scale(1.35); box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--mat-sys-on-surface), var(--mat-sys-level2);
   transition: transform 150ms ease-out;
 }
-.route-pin { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: #0b7285; }
+.route-pin {   // étape du traceur ; couleur posée par MapView (ROUTE dans config.ts)
+  width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; box-sizing: border-box;
+  color: #fff; border: 3px solid #fff; box-shadow: var(--mat-sys-level2); font: var(--mat-sys-label-medium); font-weight: 600;
+}
 .routing { cursor: crosshair; }
+.routing .leaflet-interactive { cursor: pointer; }
+.trail-tip { font-weight: 600; }
 
 // ---------- Titres : une seule échelle, tous en Fraunces (Inter reste au texte et aux libellés) ----------
 //   32 px  headline-large  titre d'une page : fiche, À propos, 404 (h1.mat-headline-large)
@@ -84,6 +89,7 @@ body {
     filled-active-indicator-height: 0,
     filled-focus-active-indicator-height: 0,
   ));
+  // le jeton filled-container-shape n'arrondit que le haut : la pilule passe par la classe interne de MDC
   .mdc-text-field { border-radius: var(--mat-sys-corner-full); }
 }
 // Contrôles Leaflet (échelle) : hors du panneau qui couvre la carte sur tablette (variable posée par MapView)

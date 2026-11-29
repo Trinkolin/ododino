@@ -34,7 +34,6 @@
 .compact .stage { flex: 1; min-height: 0; }
 .compact .pane {
   position: absolute; z-index: 1000; left: 0; right: 0; bottom: 0; width: auto;
-  background: var(--mat-sys-surface-container-low);
   border-radius: var(--mat-sys-corner-extra-large) var(--mat-sys-corner-extra-large) 0 0;
   box-shadow: var(--mat-sys-level1);
   overflow: hidden;

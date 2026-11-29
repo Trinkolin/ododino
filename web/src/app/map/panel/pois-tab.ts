@@ -43,14 +43,7 @@ import { Chip, FilterChips } from './filter-chips';
     </cdk-virtual-scroll-viewport>
     @if (!rows().length && data.loaded()) { <p class="mat-body-medium tools">{{ i18n.t('noResult') }}</p> }
   `,
-  styles: `
-    :host { display: flex; flex-direction: column; height: 100%; }
-    .tools { display: flex; flex-direction: column; gap: 8px; padding: 8px 16px; flex: none; max-height: 55%; overflow-y: auto; }
-    // les noms longs sont coupés par la liste Material : pas de défilement horizontal
-    .vlist { overflow-x: hidden; }
-    .vlist ::ng-deep .cdk-virtual-scroll-content-wrapper { right: 0; }
-    .vlist { flex: 1; }
-  `,
+  styleUrl: './list-tab.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PoisTab {

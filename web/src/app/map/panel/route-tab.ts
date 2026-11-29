@@ -7,11 +7,10 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { I18nService } from '../../i18n/i18n.service';
 import { ElevationProfile } from '../../geo/elevation-profile';
 import { MatIconModule } from '@angular/material/icon';
-import { hm } from '../config';
+import { hm, ROUTE } from '../config';
 import { MapStateService } from '../map-state.service';
 import { RouteService } from '../route.service';
 
-const COLOR = '#0b7285';
 
 /** Onglet « Itinéraire » : clic sur la carte = étape ; options de sécurité ; chiffres, profil, GPX. */
 @Component({
@@ -69,7 +68,7 @@ export class RouteTab {
   protected readonly state = inject(MapStateService);
   protected readonly route = inject(RouteService);
   protected readonly hm = hm;
-  protected readonly color = COLOR;
+  protected readonly color = ROUTE.color;
 
   /** Étape impossible ; passages difficiles (SAC T3 et plus) sur le tracé calculé */
   protected readonly warnings = computed(() => {

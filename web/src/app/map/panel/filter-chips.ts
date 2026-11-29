@@ -55,6 +55,7 @@ export interface Chip { key: string; label: string; color: string; count: number
     .line { display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; }
     .line::-webkit-scrollbar { display: none; }
     .line .set { flex: none; }
+    // pas de jeton Material pour le retour à la ligne des chips : classe interne de MDC (à revoir après une mise à jour)
     .line .set ::ng-deep .mdc-evolution-chip-set__chips { flex-wrap: nowrap; }
     .all { flex: none; white-space: nowrap; }
   `,

@@ -24,6 +24,9 @@ export const NETS = {
   rwn: { color: '#f59f00', order: 2 }, lwn: { color: '#d6336c', order: 3 },
 } as const;
 
+/** Traceur : tracé, point de départ, tronçons difficiles (SAC T3 et plus) */
+export const ROUTE = { color: '#0b7285', start: '#2b8a3e', warn: '#e03131' } as const;
+
 export const SAC: Record<string, string> = {
   hiking: 'T1', mountain_hiking: 'T2', demanding_mountain_hiking: 'T3',
   alpine_hiking: 'T4', demanding_alpine_hiking: 'T5', difficult_alpine_hiking: 'T6',

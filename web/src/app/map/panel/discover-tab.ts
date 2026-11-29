@@ -20,7 +20,7 @@ import { MapStateService } from '../map-state.service';
     .open { display: block; position: relative; overflow: hidden; color: inherit; text-decoration: none; border-radius: inherit; }
     .open:focus { outline: none; }
     .open:focus-visible { outline: 2px solid var(--mat-sys-secondary); outline-offset: -2px; }
-    .open:hover { background: color-mix(in srgb, var(--mat-sys-on-surface) 4%, transparent); }
+    .open:hover { background: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent); }
   `,
   templateUrl: './discover-tab.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -8,7 +8,7 @@ import { MatDividerModule } from '@angular/material/divider';
 import type * as Leaflet from 'leaflet';
 import { I18nService } from '../i18n/i18n.service';
 import { MatIconModule } from '@angular/material/icon';
-import { CATS, MINOR, SAC } from './config';
+import { CATS, MINOR, ROUTE, SAC } from './config';
 import { DataService, Poi } from './data.service';
 import { MapStateService } from './map-state.service';
 import { FavoritesService } from './favorites.service';
@@ -204,7 +204,7 @@ export class MapView {
       },
       fitTrail: (t) => { const l = this.trailLines.get(t.id); if (l) map.fitBounds(l.line.getBounds(), this.padding(40)); },
       fitHome: () => { if (this.home) map.fitBounds(this.home, this.padding(10)); },
-      showPoint: (pt, color = '#0b7285') => {
+      showPoint: (pt, color: string = ROUTE.color) => {
         if (!pt) { this.profilePoint?.remove(); this.profilePoint = null; return; }
         if (!this.profilePoint) {
           this.profilePoint = L.circleMarker([pt.lat, pt.lon], { radius: 7, color: '#fff', weight: 3, fillColor: color,
@@ -453,7 +453,7 @@ export class MapView {
 
   // ---------- Traceur ----------
   private drawRoute(): void {
-    const L = this.L, COLOR = '#0b7285', WARN = '#e03131';
+    const L = this.L, COLOR = ROUTE.color, WARN = ROUTE.warn;
     this.routeLayer.clearLayers();
     const coords = this.route.coords();
     const ll = (c: number[][]) => c.map((p) => [p[1], p[0]] as [number, number]);
@@ -474,7 +474,7 @@ export class MapView {
     const pins = this.route.pins(), n = pins.length;
     pins.forEach(([x, y], i) => {
       const label = i === 0 ? 'A' : i === n - 1 && n > 1 ? 'B' : String(i);
-      const icon = L.divIcon({ className: '', iconSize: [28, 28], iconAnchor: [14, 14], html: `<div class="route-pin${i === 0 ? ' start' : ''}">${label}</div>` });
+      const icon = L.divIcon({ className: '', iconSize: [28, 28], iconAnchor: [14, 14], html: `<div class="route-pin" style="background:${i === 0 ? ROUTE.start : ROUTE.color}">${label}</div>` });
       const m = L.marker([y, x], { icon, draggable: true, autoPan: true, zIndexOffset: 1000 }).addTo(this.map);
       m.on('dragend', () => { const p = m.getLatLng(); this.route.move(i, p.lat, p.lng); });
       // toucher une étape : petite bulle « Retirer » (pas de suppression accidentelle au doigt)

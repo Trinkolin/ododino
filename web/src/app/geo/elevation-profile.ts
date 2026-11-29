@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { I18nService } from '../i18n/i18n.service';
 import { ProfilePoints } from './geo';
+import { ROUTE } from '../map/config';
 
 const W = 340, H = 120, L0 = 34, R0 = 6, T0 = 8, B0 = 18;
 
@@ -27,12 +28,18 @@ const W = 340, H = 120, L0 = 34, R0 = 6, T0 = 8, B0 = 18;
       </svg>
     }
   `,
+  // texte des axes et curseur : jetons M3, lisibles en thème clair comme sombre
+  styles: `
+    .ax text { font: var(--mat-sys-label-small); fill: var(--mat-sys-on-surface-variant); }
+    .cursor { stroke: var(--mat-sys-on-surface); stroke-width: 1; stroke-dasharray: 3 3; }
+    .cursor-lbl { font: var(--mat-sys-label-small); font-weight: 600; fill: var(--mat-sys-on-surface); }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ElevationProfile {
   protected readonly i18n = inject(I18nService);
   readonly pr = input.required<ProfilePoints>();
-  readonly color = input('#0b7285');
+  readonly color = input<string>(ROUTE.color);
   /** point survolé (null quand le pointeur quitte le graphique) */
   readonly hover = output<{ lat: number; lon: number } | null>();
   protected readonly W = W; protected readonly H = H; protected readonly L0 = L0; protected readonly R0 = R0; protected readonly T0 = T0; protected readonly B0 = B0;
