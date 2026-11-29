@@ -16,10 +16,11 @@
              en plein écran ou le ferme -->
         <div class="handle" (pointerdown)="dragStart($event)" (pointermove)="dragMove($event)" (pointerup)="dragEnd($event)"
           (pointercancel)="dragCancel()" (dragstart)="$event.preventDefault()">
-          <button type="button" class="grip" [attr.aria-label]="i18n.t(state.sheet() === 'full' ? 'sheetCollapse' : 'sheetExpand')"
+          <button mat-icon-button type="button" class="grip" [attr.aria-label]="i18n.t(state.sheet() === 'full' ? 'sheetCollapse' : 'sheetExpand')"
             [attr.aria-expanded]="state.sheet() === 'full'"
-            (click)="$event.stopPropagation()" (keydown.enter)="toggleSize()" (keydown.space)="$event.preventDefault(); toggleSize()"></button>
-          @if (!state.selection()) { <h2 class="title">{{ title() }}</h2> }
+            (click)="$event.stopPropagation()" (keydown.enter)="toggleSize()" (keydown.space)="$event.preventDefault(); toggleSize()">
+            <mat-icon [svgIcon]="state.sheet() === 'full' ? 'keyboard_arrow_down' : 'keyboard_arrow_up'"></mat-icon></button>
+          @if (!state.selection()) { <h2 class="mat-title-large title">{{ title() }}</h2> }
         </div>
       }
 
@@ -27,7 +28,7 @@
         <odo-selection-card class="scroll" />
       }
       <div class="dests" [hidden]="!!state.selection()">
-        @if (!state.handset()) { <h2 class="title">{{ title() }}</h2> }
+        @if (!state.handset()) { <h2 class="mat-title-large title">{{ title() }}</h2> }
         <!-- avertissement de sécurité : sur « Découvrir », la destination d'arrivée, jusqu'à « J'ai compris » -->
         @if (!safetyOk() && state.tab() === 'discover') {
           <mat-card appearance="filled" class="safety" role="note">

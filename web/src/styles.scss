@@ -65,35 +65,14 @@ body {
 }
 .routing { cursor: crosshair; }
 .routing .leaflet-interactive { cursor: pointer; }
-.trail-tip { font-weight: 600; }
-
-// ---------- Titres : une seule échelle, tous en Fraunces (Inter reste au texte et aux libellés) ----------
-//   32 px  headline-large  titre d'une page : fiche, À propos, 404 (h1.mat-headline-large)
-//   24 px  headline-small  section d'une page : intertitres du texte, « En bref », « Sources » (.mat-headline-small)
-//   22 px  title-large     titre du panneau (« Lieux »…) ou du lieu / sentier ouvert dedans (.mat-title-large)
-//   16 px  title-medium    section du panneau, titre d'une carte, sous-titre (« Sentiers ») : .odo-title
-.odo-title, .mat-typography .odo-title { font: var(--mat-sys-title-medium); font-family: var(--mat-sys-title-large-font); margin: 0; }
-// titre dans une carte ou suivi d'une liste : l'espacement vient du conteneur
-.mat-typography .odo-flush { margin: 0; }
 
 // ---------- Mise en page commune : espacements seulement (l'apparence vient des composants Material) ----------
 .odo-stack { display: flex; flex-direction: column; gap: 16px; padding: 16px; }
 .odo-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-
-// ---------- Composants M3 qu'Angular Material n'a pas : jetons système et API de personnalisation seulement ----------
-// Barre de recherche M3 : champ « filled » sans trait, en pilule, sur surface-container-high
-.odo-search {
-  width: 100%;
-  @include mat.form-field-overrides((
-    filled-container-color: var(--mat-sys-surface-container-high),
-    filled-active-indicator-height: 0,
-    filled-focus-active-indicator-height: 0,
-  ));
-  // le jeton filled-container-shape n'arrondit que le haut : la pilule passe par la classe interne de MDC
-  .mdc-text-field { border-radius: var(--mat-sys-corner-full); }
-}
+// titre dans une carte ou suivi d'une liste : l'espacement vient du conteneur
+.odo-flush, .mat-typography .odo-flush { margin: 0; }
+.odo-search { width: 100%; }
 // Contrôles Leaflet (échelle) : hors du panneau qui couvre la carte sur tablette (variable posée par MapView)
 .leaflet-left { left: var(--odo-left, 0); }
 // téléphone : pas d'échelle (place des attributions, qui tiennent alors sur une ligne)
 odo-map-view.compact .leaflet-control-scale { display: none; }
-.leaflet-control-attribution { font: var(--mat-sys-label-small); }

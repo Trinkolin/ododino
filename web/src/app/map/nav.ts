@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
-import { MatRippleModule } from '@angular/material/core';
+import { MatListModule } from '@angular/material/list';
+import { MatTabsModule } from '@angular/material/tabs';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { I18nService } from '../i18n/i18n.service';
 import { MapStateService, Tab } from './map-state.service';
 import { ROUTE_PLANNER } from './config';
@@ -15,46 +17,38 @@ const ALL_DESTINATIONS: { key: Tab; icon: string; label: string }[] = [
 export const DESTINATIONS = ALL_DESTINATIONS.filter((d) => ROUTE_PLANNER || d.key !== 'route');
 
 /**
- * Navigation Material 3 entre les 5 destinations de la carte : rail à gauche (tablette, ordinateur) ou barre
- * en bas (téléphone, classe « bar » posée par la page). Angular Material n'a pas ce composant : boutons natifs, ondulation Material et jetons
- * système M3 (--mat-sys-*) uniquement. Icône pleine et indicateur en pilule pour la destination active.
+ * Navigation entre les destinations de la carte, en composants Angular Material standard : liste de navigation
+ * à gauche (tablette, ordinateur) ou onglets en bas (téléphone, icônes seules avec infobulle : les libellés ne
+ * tiennent pas en largeur). Icône pleine pour la destination active.
  */
 @Component({
   selector: 'odo-nav',
-  imports: [MatIconModule, MatRippleModule],
+  imports: [MatIconModule, MatListModule, MatTabsModule, MatTooltipModule],
   template: `
-    <nav [attr.aria-label]="i18n.t('map')">
-      @for (d of dests; track d.key) {
-        <!-- téléphone : aucune destination active tant que le panneau du bas est fermé -->
-        @let on = state.tab() === d.key && (!state.handset() || state.sheet() !== 'closed');
-        <button type="button" class="item" [class.on]="on" [attr.aria-current]="on ? 'page' : null" (click)="state.go(d.key)">
-          <span class="ind" matRipple><mat-icon [svgIcon]="on ? d.icon + '-fill' : d.icon"></mat-icon></span>
-          <span class="lbl">{{ i18n.t(d.label) }}</span>
-        </button>
-      }
-    </nav>
-  `,
-  styles: `
-    :host { display: block; background: var(--mat-sys-surface); }
-    :host(.bar) { background: var(--mat-sys-surface-container); }
-    nav { display: flex; flex-direction: column; align-items: stretch; gap: 12px; padding: 12px 0; width: 80px; }
-    :host(.bar) nav { flex-direction: row; gap: 0; width: auto; padding: 12px 0 16px; }
-    .item {
-      flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0; border: 0;
-      background: none; cursor: pointer; color: var(--mat-sys-on-surface-variant);
-      font: var(--mat-sys-label-medium); -webkit-tap-highlight-color: transparent;
+    @if (state.handset()) {
+      <nav mat-tab-nav-bar [attr.aria-label]="i18n.t('map')">
+        @for (d of dests; track d.key) {
+          <!-- téléphone : aucune destination active tant que le panneau du bas est fermé -->
+          @let on = state.tab() === d.key && state.sheet() !== 'closed';
+          <a mat-tab-link [active]="on" (click)="state.go(d.key)" [attr.aria-label]="i18n.t(d.label)"
+            [matTooltip]="i18n.t(d.label)"><mat-icon [svgIcon]="on ? d.icon + '-fill' : d.icon"></mat-icon></a>
+        }
+      </nav>
+    } @else {
+      <mat-nav-list [attr.aria-label]="i18n.t('map')">
+        @for (d of dests; track d.key) {
+          @let on = state.tab() === d.key;
+          <!-- liste de navigation Material : elle ne stylise que des liens ; sans adresse (la destination n'est pas dans l'URL) -->
+          <a mat-list-item role="button" tabindex="0" [activated]="on" [attr.aria-current]="on ? 'page' : null" (click)="state.go(d.key)"
+            (keydown.enter)="state.go(d.key)" (keydown.space)="$event.preventDefault(); state.go(d.key)">
+            <mat-icon matListItemIcon [svgIcon]="on ? d.icon + '-fill' : d.icon"></mat-icon>
+            <span matListItemTitle>{{ i18n.t(d.label) }}</span>
+          </a>
+        }
+      </mat-nav-list>
     }
-    .ind {
-      position: relative; overflow: hidden; display: grid; place-items: center;
-      width: 56px; height: 32px; border-radius: var(--mat-sys-corner-full);
-    }
-    .item:hover .ind { background: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent); }
-    .on { color: var(--mat-sys-on-surface); font-weight: 700; }
-    .on .ind { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
-    .item:focus { outline: none; }
-    .item:focus-visible .ind { outline: 2px solid var(--mat-sys-secondary); outline-offset: 2px; }
-    .lbl { text-align: center; padding: 0 2px; }
   `,
+  styles: `:host { display: block; }`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Nav {

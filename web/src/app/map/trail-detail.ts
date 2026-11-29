@@ -56,7 +56,7 @@ function loadProfile(rid: string): Promise<ProfilePoints | null> {
            ceux qui les publient. De simples liens : rien n'est envoyé tant qu'on ne clique pas. -->
       <mat-card appearance="outlined">
         <mat-card-content class="odo-stack before">
-          <h3 class="odo-title">{{ i18n.t('beforeGo') }}</h3>
+          <h3 class="mat-title-medium odo-flush">{{ i18n.t('beforeGo') }}</h3>
           <p class="mat-body-medium">{{ i18n.t('beforeGoText') }}</p>
         </mat-card-content>
         <mat-nav-list>

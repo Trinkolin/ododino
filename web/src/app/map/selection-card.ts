@@ -30,7 +30,6 @@ import { TrailDetail } from './trail-detail';
     .titles { flex: 1; min-width: 0; padding-top: 6px; }
     .titles h2 { margin: 0; overflow-wrap: break-word; }
     .sub, .note { display: flex; align-items: center; gap: 4px; margin: 4px 0 0; }
-    .sub { color: var(--mat-sys-on-surface-variant); }
     .note { align-items: flex-start; }
     .actions { padding: 12px 16px 4px; }
     .body:empty { display: none; }

@@ -63,7 +63,7 @@ import { Chip, FilterChips } from './filter-chips';
   styleUrl: './list-tab.scss',
   styles: `
     .sort { display: flex; align-items: center; gap: 8px; padding: 4px 4px 0 16px; flex: none; }
-    .count { flex: 1; color: var(--mat-sys-on-surface-variant); }
+    .count { flex: 1; }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

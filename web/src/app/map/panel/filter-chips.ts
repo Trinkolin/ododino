@@ -51,12 +51,9 @@ export interface Chip { key: string; label: string; color: string; count: number
     .set:not(.open) { display: block; max-height: 96px; overflow: hidden; }
     .actions { display: flex; align-items: center; margin: 0 -12px; }
     .spacer { flex: 1; }
-    // téléphone : une ligne qui défile, sans barre de défilement visible
-    .line { display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; }
-    .line::-webkit-scrollbar { display: none; }
+    // téléphone : une ligne qui défile
+    .line { display: flex; align-items: center; gap: 4px; overflow-x: auto; }
     .line .set { flex: none; }
-    // pas de jeton Material pour le retour à la ligne des chips : classe interne de MDC (à revoir après une mise à jour)
-    .line .set ::ng-deep .mdc-evolution-chip-set__chips { flex-wrap: nowrap; }
     .all { flex: none; white-space: nowrap; }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, signal, untracked, viewChild,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatDividerModule } from '@angular/material/divider';
@@ -31,12 +32,12 @@ const CLUSTER_UNTIL = 14, cell = (z: number): number => (z < 13 ? 110 : 80);
  */
 @Component({
   selector: 'odo-map-view',
-  imports: [MatButtonModule, MatTooltipModule, MatIconModule, MatMenuModule, MatDividerModule, Legend],
+  imports: [MatButtonModule, MatCardModule, MatTooltipModule, MatIconModule, MatMenuModule, MatDividerModule, Legend],
   template: `
     <div #host class="leaflet-host" [attr.aria-label]="i18n.t('map')"></div>
     <!-- Itinéraire : rappel sur la carte de ce qu'il faut faire (départ, puis étapes) -->
     @if (state.tab() === 'route' && (!state.handset() || state.sheet() !== 'closed')) {
-      <div class="hint mat-body-medium" role="status">{{ i18n.t(route.pins().length ? 'routeTapNext' : 'routeTapStart') }}</div>
+      <mat-card class="hint" role="status"><mat-card-content>{{ i18n.t(route.pins().length ? 'routeTapNext' : 'routeTapStart') }}</mat-card-content></mat-card>
     }
     <!-- Boutons flottants M3 (petits FAB) : calques, position, cadrage ; zoom à part (inutile au doigt) -->
     <div class="tools">
@@ -82,13 +83,11 @@ const CLUSTER_UNTIL = 14, cell = (z: number): number => (z < 13 ? 110 : 80);
     .tools, .zoom { position: absolute; z-index: 800; right: 16px; display: flex; flex-direction: column; gap: 12px; }
     .tools { top: 16px; }
     .zoom { bottom: 40px; }
-    .menu-h { padding: 8px 16px; color: var(--mat-sys-on-surface-variant); }
-    // bannière M3 (surface inverse, comme un snackbar), au centre en haut de la carte
+    .menu-h { padding: 8px 16px; }
+    // rappel du traceur, au centre en haut de la carte
     .hint {
       position: absolute; z-index: 800; top: 16px; left: calc(50% + var(--odo-left, 0px) / 2); transform: translateX(-50%);
-      max-width: calc(100% - var(--odo-left, 0px) - 152px); padding: 10px 16px; pointer-events: none; text-align: center;
-      background: var(--mat-sys-inverse-surface); color: var(--mat-sys-inverse-on-surface);
-      border-radius: var(--mat-sys-corner-extra-small); box-shadow: var(--mat-sys-level3);
+      max-width: calc(100% - var(--odo-left, 0px) - 152px); pointer-events: none; text-align: center;
     }
   `,
   // contrôles Leaflet (échelle, attributions) décalés hors du panneau qui couvre la carte

@@ -34,7 +34,7 @@
               </mat-list>
             }
             @if (f.trails.length) {
-              <h3 class="odo-title">{{ L().trails }}</h3>
+              <h3 class="mat-title-medium odo-flush">{{ L().trails }}</h3>
               <mat-nav-list>
                 @for (tr of f.trails; track tr.id) {
                   <a mat-list-item [routerLink]="['/', i18n.lang()]" [fragment]="'trail=' + tr.id" [lines]="tr.experts ? 3 : 2">

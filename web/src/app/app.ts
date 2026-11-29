@@ -8,7 +8,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatToolbarModule } from '@angular/material/toolbar';
-import { MatRippleModule } from '@angular/material/core';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { I18nService, Lang } from './i18n/i18n.service';
 import { MatIconModule } from '@angular/material/icon';
@@ -18,23 +17,13 @@ import { MapStateService } from './map/map-state.service';
 /** Cadre de l'app : barre du haut (logo, installer l'app, langue) et page courante. */
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, MatToolbarModule, MatRippleModule, MatButtonModule, MatMenuModule, MatTooltipModule, MatIconModule],
+  imports: [RouterOutlet, RouterLink, MatToolbarModule, MatButtonModule, MatMenuModule, MatTooltipModule, MatIconModule],
   templateUrl: './app.html',
   styles: `
     :host { display: flex; flex-direction: column; height: 100dvh; }
     .page { flex: 1; min-height: 0; overflow: auto; }
     .spacer { flex: 1; }
-    .sub { color: var(--mat-sys-on-surface-variant); margin-left: 12px; }
-    .brand {
-      position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 10px;
-      padding: 4px 12px 4px 4px; border-radius: var(--mat-sys-corner-full);
-      color: var(--mat-sys-on-surface); text-decoration: none; font: var(--mat-sys-title-large);
-    }
-    .brand img { display: block; }
-    .name { line-height: 1; }
-    .brand:hover { background: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent); }
-    .brand:focus { outline: none; }
-    .brand:focus-visible { outline: 2px solid var(--mat-sys-secondary); outline-offset: 2px; }
+    .sub { margin-left: 12px; }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -5,9 +5,9 @@
       <mat-icon svgIcon="arrow_back"></mat-icon></a>
   }
   <!-- logo et nom centrés sur la même ligne, espacés (titre de la barre du haut M3) -->
-  <a class="brand" matRipple [routerLink]="['/', i18n.lang()]">
+  <a mat-button [routerLink]="['/', i18n.lang()]">
     <img src="icons/logo.svg" alt="" width="32" height="32" />
-    <span class="name">Ododino</span>
+    Ododino
   </a>
   @if (!map.handset()) { <span class="mat-body-small sub">{{ i18n.t('subtitle') }}</span> }
   <span class="spacer"></span>

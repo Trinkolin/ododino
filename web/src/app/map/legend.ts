@@ -48,8 +48,7 @@ import { MapStateService } from './map-state.service';
       </div>
     </mat-menu>
   `,
-  styles: `.box { padding: 8px 8px 0; } .head { padding: 12px 8px 8px; color: var(--mat-sys-on-surface-variant); }
-    mat-list-item { --mat-list-list-item-one-line-container-height: 40px; }`,
+  styles: `.box { padding: 8px 8px 0; } .head { padding: 12px 8px 8px; }`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Legend {
