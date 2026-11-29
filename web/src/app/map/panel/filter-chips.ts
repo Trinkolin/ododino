@@ -5,35 +5,45 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatChipListboxChange, MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
 import { I18nService } from '../../i18n/i18n.service';
+import { MapStateService } from '../map-state.service';
 
 export interface Chip { key: string; label: string; color: string; count: number; }
 
 /**
  * Filtres (puces de filtre M3 à choix multiples) qui passent à la ligne, repliés sur deux lignes avec « Voir tout »,
- * puis « Tout masquer / Tout afficher ». Double-clic sur un filtre : lui seul. La pastille porte la couleur
- * de la catégorie ou du réseau.
+ * puis « Tout masquer / Tout afficher ». Sur téléphone : une seule ligne qu'on fait défiler du doigt, terminée par
+ * « Tout masquer / Tout afficher » (la liste garde la place). Double-clic sur un filtre : lui seul. La pastille
+ * porte la couleur de la catégorie ou du réseau.
  */
 @Component({
   selector: 'odo-filter-chips',
   imports: [MatChipsModule, MatButtonModule, MatIconModule],
   template: `
-    <mat-chip-listbox #set multiple class="set" [class.open]="open()" [attr.aria-label]="label()" [value]="value()" (change)="change($event)">
-      @for (c of chips(); track c.key) {
-        <mat-chip-option [value]="c.key" (dblclick)="solo.emit(c.key)">
-          @if (colored()) { <mat-icon matChipAvatar svgIcon="circle-fill" [style.color]="c.color"></mat-icon> }
-          {{ c.label }} ({{ c.count }})
-        </mat-chip-option>
+    <!-- téléphone : puces et « Tout masquer » sur une ligne qui défile ; ailleurs, puces repliées sur deux lignes -->
+    <div [class.line]="state.handset()">
+      <mat-chip-listbox #set multiple class="set" [class.open]="open() || state.handset()" [attr.aria-label]="label()" [value]="value()" (change)="change($event)">
+        @for (c of chips(); track c.key) {
+          <mat-chip-option [value]="c.key" (dblclick)="solo.emit(c.key)">
+            @if (colored()) { <mat-icon matChipAvatar svgIcon="circle-fill" [style.color]="c.color"></mat-icon> }
+            {{ c.label }} ({{ c.count }})
+          </mat-chip-option>
+        }
+      </mat-chip-listbox>
+      @if (state.handset()) {
+        <button mat-button class="all" (click)="all.emit(!anyOn())">{{ i18n.t(anyOn() ? 'hideAll' : 'showAll') }}</button>
       }
-    </mat-chip-listbox>
-    <div class="actions">
-      @if (overflows() || open()) {
-        <button mat-button (click)="open.update((v) => !v)" [attr.aria-expanded]="open()">
-          <mat-icon [svgIcon]="open() ? 'keyboard_arrow_up' : 'keyboard_arrow_down'"></mat-icon>
-          {{ i18n.t(open() ? 'fewerFilters' : 'moreFilters') }}</button>
-      }
-      <span class="spacer"></span>
-      <button mat-button (click)="all.emit(!anyOn())">{{ i18n.t(anyOn() ? 'hideAll' : 'showAll') }}</button>
     </div>
+    @if (!state.handset()) {
+      <div class="actions">
+        @if (overflows() || open()) {
+          <button mat-button (click)="open.update((v) => !v)" [attr.aria-expanded]="open()">
+            <mat-icon [svgIcon]="open() ? 'keyboard_arrow_up' : 'keyboard_arrow_down'"></mat-icon>
+            {{ i18n.t(open() ? 'fewerFilters' : 'moreFilters') }}</button>
+        }
+        <span class="spacer"></span>
+        <button mat-button (click)="all.emit(!anyOn())">{{ i18n.t(anyOn() ? 'hideAll' : 'showAll') }}</button>
+      </div>
+    }
   `,
   // repliés : deux lignes de puces (2 × 48 px, marges comprises) ; dépliés : toutes
   styles: `
@@ -41,11 +51,18 @@ export interface Chip { key: string; label: string; color: string; count: number
     .set:not(.open) { display: block; max-height: 96px; overflow: hidden; }
     .actions { display: flex; align-items: center; margin: 0 -12px; }
     .spacer { flex: 1; }
+    // téléphone : une ligne qui défile, sans barre de défilement visible
+    .line { display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+    .line::-webkit-scrollbar { display: none; }
+    .line .set { flex: none; }
+    .line .set ::ng-deep .mdc-evolution-chip-set__chips { flex-wrap: nowrap; }
+    .all { flex: none; white-space: nowrap; }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FilterChips {
   protected readonly i18n = inject(I18nService);
+  protected readonly state = inject(MapStateService);
   readonly chips = input.required<Chip[]>();
   readonly selected = input.required<ReadonlySet<string>>();
   readonly label = input('');
