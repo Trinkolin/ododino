@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatListModule } from '@angular/material/list';
+import { MatCardModule } from '@angular/material/card';
 import { I18nService } from '../i18n/i18n.service';
 import { ElevationProfile } from '../geo/elevation-profile';
 import { ProfilePoints } from '../geo/geo';
@@ -25,7 +26,7 @@ function loadProfile(rid: string): Promise<ProfilePoints | null> {
 /** Détail d'un sentier (dans le panneau, sous l'en-tête de SelectionCard) : chiffres, profil d'altitude, description, GPX, liens. */
 @Component({
   selector: 'odo-trail-detail',
-  imports: [MatButtonModule, MatDividerModule, MatListModule, ElevationProfile, MatIconModule],
+  imports: [MatButtonModule, MatCardModule, MatDividerModule, MatListModule, ElevationProfile, MatIconModule],
   template: `
     @let t = trail();
     @let st = t.p['stats'];
@@ -51,6 +52,25 @@ function loadProfile(rid: string): Promise<ProfilePoints | null> {
         <p class="mat-body-small">{{ i18n.t('profileNA') }}</p>
       }
       @if (t.p['description']) { <p class="mat-body-large">{{ t.p['description'] }}</p> }
+      <!-- Avant de partir : l'état du sentier (fermeture, éboulement) et la météo ne sont pas connus ici ; liens vers
+           ceux qui les publient. De simples liens : rien n'est envoyé tant qu'on ne clique pas. -->
+      <mat-card appearance="outlined">
+        <mat-card-content class="odo-stack before">
+          <h3 class="odo-title">{{ i18n.t('beforeGo') }}</h3>
+          <p class="mat-body-medium">{{ i18n.t('beforeGoText') }}</p>
+        </mat-card-content>
+        <mat-nav-list>
+          <a mat-list-item href="https://www.meteo.fvg.it/" target="_blank" rel="noopener">
+            <mat-icon matListItemIcon svgIcon="partly_cloudy_day"></mat-icon>
+            <span matListItemTitle>{{ i18n.t('beforeGoMeteo') }}</span><span matListItemLine>ARPA FVG · meteo.fvg.it</span></a>
+          <a mat-list-item href="https://organizzazione.cai.it/sez-val-natisone/" target="_blank" rel="noopener">
+            <mat-icon matListItemIcon svgIcon="hiking"></mat-icon>
+            <span matListItemTitle>{{ i18n.t('beforeGoCai') }}</span><span matListItemLine>CAI · Sezione Val Natisone</span></a>
+          <a mat-list-item href="tel:112">
+            <mat-icon matListItemIcon svgIcon="call"></mat-icon>
+            <span matListItemTitle>112</span><span matListItemLine>{{ i18n.t('emergency') }}</span></a>
+        </mat-nav-list>
+      </mat-card>
     </div>
     <mat-divider></mat-divider>
     <div class="odo-row links">
@@ -61,7 +81,7 @@ function loadProfile(rid: string): Promise<ProfilePoints | null> {
       <a mat-button [href]="report()" target="_blank" rel="noopener"><mat-icon svgIcon="flag"></mat-icon> {{ i18n.t('report') }}</a>
     </div>
   `,
-  styles: `:host { display: block; } .links { padding: 8px; }`,
+  styles: `:host { display: block; } .links { padding: 8px; } .before { padding-bottom: 0; gap: 4px; }`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TrailDetail {
