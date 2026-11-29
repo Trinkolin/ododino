@@ -17,8 +17,8 @@
 
       @if (f.altitude != null || f.lonLat || f.trails.length) {
         <mat-card appearance="outlined">
-          <!-- tous les titres en Fraunces ; Inter pour le texte et les libellés -->
-          <mat-card-header><h2 class="odo-title">{{ L().practical }}</h2></mat-card-header>
+          <!-- titres : échelle commune décrite dans styles.scss (« Titres ») -->
+          <mat-card-header><h2 class="mat-headline-small odo-flush">{{ L().practical }}</h2></mat-card-header>
           <mat-card-content>
             @if (f.altitude != null || f.lonLat) {
               <mat-list>
@@ -34,7 +34,7 @@
               </mat-list>
             }
             @if (f.trails.length) {
-              <h3 class="mat-title-small">{{ L().trails }}</h3>
+              <h3 class="odo-title">{{ L().trails }}</h3>
               <mat-nav-list>
                 @for (tr of f.trails; track tr.id) {
                   <a mat-list-item [routerLink]="['/', i18n.lang()]" [fragment]="'trail=' + tr.id" [lines]="tr.experts ? 3 : 2">
@@ -68,7 +68,7 @@
         </mat-list>
       </mat-card>
 
-      <h2 class="odo-title">{{ L().sources }}</h2>
+      <h2 class="mat-headline-small odo-flush">{{ L().sources }}</h2>
       <mat-nav-list>
         @for (s of f.sources; track s.url) {
           <a mat-list-item [href]="s.url" target="_blank" rel="noopener">

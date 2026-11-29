@@ -9,14 +9,16 @@
     <odo-map-view class="map" />
 
     <section class="pane" [class.closed]="state.handset() ? state.sheet() === 'closed' : state.layout() === 'medium' && !state.paneOpen()"
-      [class.dragging]="drag() !== null"
+      [class.dragging]="drag() !== null" [class.full]="state.handset() && state.sheet() === 'full' && drag() === null"
       [style.height]="state.handset() ? sheetPx() + 'px' : null" [attr.aria-label]="title()">
       @if (state.handset()) {
-        <!-- poignée du panneau du bas : la toucher ou la faire glisser vers le bas le ferme -->
+        <!-- poignée du panneau du bas : la toucher l'agrandit ou le réduit ; la faire glisser le pose à mi-hauteur,
+             en plein écran ou le ferme -->
         <div class="handle" (pointerdown)="dragStart($event)" (pointermove)="dragMove($event)" (pointerup)="dragEnd($event)"
-          (pointercancel)="dragEnd($event)">
-          <button type="button" class="grip" [attr.aria-label]="i18n.t('close')"
-            (click)="$event.stopPropagation()" (keydown.enter)="close()" (keydown.space)="$event.preventDefault(); close()"></button>
+          (pointercancel)="dragCancel()" (dragstart)="$event.preventDefault()">
+          <button type="button" class="grip" [attr.aria-label]="i18n.t(state.sheet() === 'full' ? 'sheetCollapse' : 'sheetExpand')"
+            [attr.aria-expanded]="state.sheet() === 'full'"
+            (click)="$event.stopPropagation()" (keydown.enter)="toggleSize()" (keydown.space)="$event.preventDefault(); toggleSize()"></button>
           @if (!state.selection()) { <h2 class="title">{{ title() }}</h2> }
         </div>
       }

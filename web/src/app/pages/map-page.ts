@@ -47,7 +47,7 @@ export class MapPage {
   protected readonly title = computed(() => this.i18n.t(DESTINATIONS.find((d) => d.key === this.state.tab())!.label));
 
   // ---------- Panneau du bas (téléphone) ----------
-  /** hauteur pendant qu'on fait glisser la poignée vers le bas (null : au repos) */
+  /** hauteur pendant qu'on fait glisser la poignée (null : au repos) */
   protected readonly drag = signal<number | null>(null);
   protected readonly sheetPx = computed(() => this.drag() ?? sheetHeight(this.state.sheet(), this.state.stageH()));
   private start: { y: number; h: number } | null = null;
@@ -107,15 +107,28 @@ export class MapPage {
     if (!this.start) return;
     const dy = this.start.y - e.clientY;
     if (this.drag() === null && Math.abs(dy) < 6) return; // simple toucher
-    this.drag.set(Math.max(0, Math.min(this.start.h, this.start.h + dy))); // seulement vers le bas : pour fermer
+    this.drag.set(Math.max(0, Math.min(this.state.stageH(), this.start.h + dy))); // vers le haut (agrandir) ou le bas
   }
-  /** Relâché : fermé si on l'a descendu d'un quart ou plus, sinon il reprend sa hauteur ; un simple toucher le ferme. */
-  protected dragEnd(_: PointerEvent): void {
+  /**
+   * Relâché : le panneau se pose sur la position la plus proche (fermé, mi-hauteur, plein écran) ; un petit
+   * glissement le ramène où il était. Un simple toucher de la poignée l'agrandit ou le réduit.
+   */
+  protected dragEnd(_: PointerEvent | null): void {
     if (!this.start) return;
-    const h = this.drag(), full = this.start.h;
+    const h = this.drag(), from = this.start.h;
     this.start = null;
     this.drag.set(null);
-    if (h === null || h < full * 0.75) this.close();
+    if (h === null) { this.toggleSize(); return; }
+    if (Math.abs(h - from) < 40) return;
+    const H = this.state.stageH();
+    const stops = (['closed', 'open', 'full'] as const).map((s) => ({ s, d: Math.abs(sheetHeight(s, H) - h) }));
+    this.state.sheet.set(stops.reduce((a, b) => (b.d < a.d ? b : a)).s);
   }
-  protected close(): void { this.state.sheet.set('closed'); }
+  /** Geste interrompu par le navigateur : le panneau se pose où on l'a mené, sans changer de taille sur un simple toucher */
+  protected dragCancel(): void {
+    if (this.drag() === null) { this.start = null; return; }
+    this.dragEnd(null);
+  }
+  /** Poignée touchée (ou Entrée au clavier) : mi-hauteur ↔ plein écran */
+  protected toggleSize(): void { this.state.sheet.update((s) => (s === 'full' ? 'open' : 'full')); }
 }

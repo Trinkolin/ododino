@@ -62,9 +62,14 @@ body {
 .route-pin { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: #0b7285; }
 .routing { cursor: crosshair; }
 
-// Titre de section (panneau, fiches) : taille « title-medium » M3, mais dans la police des titres (Fraunces) ;
-// Inter reste au texte courant et aux libellés (boutons, filtres, listes)
+// ---------- Titres : une seule échelle, tous en Fraunces (Inter reste au texte et aux libellés) ----------
+//   32 px  headline-large  titre d'une page : fiche, À propos, 404 (h1.mat-headline-large)
+//   24 px  headline-small  section d'une page : intertitres du texte, « En bref », « Sources » (.mat-headline-small)
+//   22 px  title-large     titre du panneau (« Lieux »…) ou du lieu / sentier ouvert dedans (.mat-title-large)
+//   16 px  title-medium    section du panneau, titre d'une carte, sous-titre (« Sentiers ») : .odo-title
 .odo-title, .mat-typography .odo-title { font: var(--mat-sys-title-medium); font-family: var(--mat-sys-title-large-font); margin: 0; }
+// titre dans une carte ou suivi d'une liste : l'espacement vient du conteneur
+.mat-typography .odo-flush { margin: 0; }
 
 // ---------- Mise en page commune : espacements seulement (l'apparence vient des composants Material) ----------
 .odo-stack { display: flex; flex-direction: column; gap: 16px; padding: 16px; }

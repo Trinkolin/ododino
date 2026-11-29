@@ -39,7 +39,7 @@
     }
     <div class="odo-stack body">
       @if (near(s.item).length) {
-        <h3 class="mat-title-small">{{ i18n.t('tabTrails') }}</h3>
+        <h3 class="odo-title">{{ i18n.t('tabTrails') }}</h3>
         <mat-chip-set [attr.aria-label]="i18n.t('tabTrails')">
           @for (n of near(s.item); track n.id) {
             <mat-chip (click)="state.selectTrail(n)"><mat-icon matChipAvatar svgIcon="hiking" [style.color]="state.trailColor(n)"></mat-icon>{{ n.p['ref'] || state.trailTitle(n.p) }}</mat-chip>

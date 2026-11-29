@@ -13,12 +13,13 @@ export type TrailSort = 'default' | 'time' | 'length' | 'gain';
 export type Tab = 'discover' | 'pois' | 'trails' | 'route' | 'offline';
 /** Classes de fenêtre Material 3 : téléphone (< 600 px), tablette (< 840 px), ordinateur */
 export type Layout = 'compact' | 'medium' | 'expanded';
-/** Téléphone : panneau du bas fermé (par défaut) ou ouvert, toujours à la même hauteur */
-export type Sheet = 'closed' | 'open';
+/** Téléphone : panneau du bas fermé (par défaut), ouvert à mi-hauteur (la carte reste visible au-dessus)
+ *  ou agrandi en plein écran (pour lire une liste ou une fiche) */
+export type Sheet = 'closed' | 'open' | 'full';
 /** largeur du panneau liste / détail (M3 : 360 dp) */
 export const PANE = 360;
-/** Hauteur du panneau du bas dans une zone de hauteur h (la carte reste visible au-dessus) */
-export const sheetHeight = (s: Sheet, h: number): number => (s === 'open' ? Math.round(h * 0.6) : 0);
+/** Hauteur du panneau du bas dans une zone de hauteur h : 60 % (la carte reste visible au-dessus) ou toute la zone */
+export const sheetHeight = (s: Sheet, h: number): number => (s === 'full' ? h : s === 'open' ? Math.round(h * 0.6) : 0);
 export type Selection = { kind: 'poi'; item: Poi } | { kind: 'trail'; item: Trail } | null;
 
 /** Ce que la carte sait faire pour le reste de l'app (fourni par MapView une fois Leaflet prêt). */
@@ -150,7 +151,7 @@ export class MapStateService {
   /** Barre de navigation : une destination ; toucher celle qui est active referme le panneau (téléphone, tablette). */
   go(tab: Tab): void {
     // téléphone : toucher la destination dont le panneau est ouvert le referme
-    if (this.layout() === 'compact' && this.tab() === tab && this.sheet() === 'open' && !this.selection()) {
+    if (this.layout() === 'compact' && this.tab() === tab && this.sheet() !== 'closed' && !this.selection()) {
       this.sheet.set('closed');
       return;
     }
@@ -161,6 +162,6 @@ export class MapStateService {
     }
     this.tab.set(tab);
     this.clear();
-    this.showPanel(true);
+    if (this.sheet() !== 'full') this.showPanel(true); // agrandi : il le reste en changeant de destination
   }
 }

@@ -23,7 +23,7 @@
         @if (c.thumb) { <img mat-card-image odoPackImg [src]="c.thumb" alt="" loading="lazy" /> }
         <mat-card-header>
           <mat-icon mat-card-avatar [svgIcon]="icon(c)" [style.color]="color(c)"></mat-icon>
-          <mat-card-title>{{ c.titles[i18n.lang()] }}</mat-card-title>
+          <mat-card-title class="odo-title">{{ c.titles[i18n.lang()] }}</mat-card-title>
         </mat-card-header>
         <mat-card-content><p>{{ summary(c) }}</p></mat-card-content>
       </a>

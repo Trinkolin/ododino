@@ -26,7 +26,7 @@ export const DESTINATIONS = ALL_DESTINATIONS.filter((d) => ROUTE_PLANNER || d.ke
     <nav [attr.aria-label]="i18n.t('map')">
       @for (d of dests; track d.key) {
         <!-- téléphone : aucune destination active tant que le panneau du bas est fermé -->
-        @let on = state.tab() === d.key && (!state.handset() || state.sheet() === 'open');
+        @let on = state.tab() === d.key && (!state.handset() || state.sheet() !== 'closed');
         <button type="button" class="item" [class.on]="on" [attr.aria-current]="on ? 'page' : null" (click)="state.go(d.key)">
           <span class="ind" matRipple><mat-icon [svgIcon]="on ? d.icon + '-fill' : d.icon"></mat-icon></span>
           <span class="lbl">{{ i18n.t(d.label) }}</span>

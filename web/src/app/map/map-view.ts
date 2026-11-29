@@ -35,7 +35,7 @@ const CLUSTER_UNTIL = 14, cell = (z: number): number => (z < 13 ? 110 : 80);
   template: `
     <div #host class="leaflet-host" [attr.aria-label]="i18n.t('map')"></div>
     <!-- Itinéraire : rappel sur la carte de ce qu'il faut faire (départ, puis étapes) -->
-    @if (state.tab() === 'route' && (!state.handset() || state.sheet() === 'open')) {
+    @if (state.tab() === 'route' && (!state.handset() || state.sheet() !== 'closed')) {
       <div class="hint mat-body-medium" role="status">{{ i18n.t(route.pins().length ? 'routeTapNext' : 'routeTapStart') }}</div>
     }
     <!-- Boutons flottants M3 (petits FAB) : calques, position, cadrage ; zoom à part (inutile au doigt) -->
